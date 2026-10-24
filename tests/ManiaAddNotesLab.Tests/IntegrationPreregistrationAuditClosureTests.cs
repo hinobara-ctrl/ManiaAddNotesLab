@@ -23,12 +23,20 @@ public sealed class IntegrationPreregistrationAuditClosureTests
             "PROJECT_STATE.json")));
         var stateRoot = state.RootElement;
         // The historical audit remains frozen even though the canonical current phase advances.
-        Assert.Equal("LANE.0.CORRECTIVE_SUCCESSOR.INTEGRATION_HISTORICAL_VALIDATION_PORTABILITY_REMEDIATION",
+        Assert.Equal("LANE.0.CORRECTIVE_SUCCESSOR.OFFICIAL_EXECUTION_CLOSURE",
             stateRoot.GetProperty("currentPhase").GetString());
         Assert.Equal(JsonValueKind.Null, stateRoot.GetProperty("nextRecommendedPhase").ValueKind);
         Assert.Equal(JsonValueKind.Null, stateRoot.GetProperty("nextBehavioralPhase").ValueKind);
-        Assert.Equal("FINAL_INDEPENDENT_PREBINDING_REAUDIT",
+        Assert.Equal("NONE",
             stateRoot.GetProperty("nextRecommendedAction").GetString());
+        var currentPhase = stateRoot.GetProperty("phases").EnumerateArray().Single(x =>
+            x.GetProperty("id").GetString() ==
+            "LANE.0.CORRECTIVE_SUCCESSOR.OFFICIAL_EXECUTION_CLOSURE");
+        Assert.Equal("COMPLETE", currentPhase.GetProperty("status").GetString());
+        Assert.Equal("NON_PUBLISHABLE", currentPhase.GetProperty("outcome").GetString());
+        Assert.False(currentPhase.GetProperty("behaviorChange").GetBoolean());
+        Assert.Equal("NO_RETRY_OR_SUCCESSOR_AUTHORIZED",
+            currentPhase.GetProperty("authorization").GetString());
 
         var audit = stateRoot.GetProperty(
             "lane0CorrectiveSuccessorIntegrationPreregistrationAudit");

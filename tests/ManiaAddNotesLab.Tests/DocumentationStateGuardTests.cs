@@ -230,6 +230,68 @@ public sealed class DocumentationStateGuardTests
         Assert.Contains(errors, error => error.Contains("forensic phase", StringComparison.Ordinal));
     }
 
+    [Fact]
+    public void OfficialExecutionClosureIsAcceptedAsTerminalCurrentState()
+    {
+        Assert.Empty(DocumentationStateGuard.ValidateOfficialExecutionClosure(
+            "LANE.0.CORRECTIVE_SUCCESSOR.OFFICIAL_EXECUTION_CLOSURE", null, "NONE", null,
+            OfficialClosure(), OfficialClosureContract()));
+    }
+
+    [Fact]
+    public void StalePrebindingStateIsRejectedAfterOfficialClosure()
+    {
+        var errors = DocumentationStateGuard.ValidateOfficialExecutionClosure(
+            "LANE.0.CORRECTIVE_SUCCESSOR.INTEGRATION_HISTORICAL_VALIDATION_PORTABILITY_REMEDIATION",
+            null, "FINAL_INDEPENDENT_PREBINDING_REAUDIT", null,
+            OfficialClosure(), OfficialClosureContract());
+
+        Assert.Contains(errors, error => error.Contains("terminal current phase", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void OfficialClosureRejectsRetrySuccessorAndRemediationAuthority()
+    {
+        foreach (var altered in new[]
+                 {
+                     OfficialClosure() with { Retry = "PERMITTED" },
+                     OfficialClosure() with { SuccessorAuthorization = "AUTHORIZED" },
+                     OfficialClosure() with { RemediationAuthorization = "AUTHORIZED" }
+                 })
+        {
+            var errors = DocumentationStateGuard.ValidateOfficialExecutionClosure(
+                "LANE.0.CORRECTIVE_SUCCESSOR.OFFICIAL_EXECUTION_CLOSURE", null, "NONE", null,
+                altered, OfficialClosureContract());
+            Assert.Contains(errors, error => error.Contains("cannot authorize", StringComparison.Ordinal));
+        }
+    }
+
+    [Fact]
+    public void OfficialClosureRemainsResearchShadowWithoutBehaviorChange()
+    {
+        var errors = DocumentationStateGuard.ValidateOfficialExecutionClosure(
+            "LANE.0.CORRECTIVE_SUCCESSOR.OFFICIAL_EXECUTION_CLOSURE", null, "NONE", null,
+            OfficialClosure() with { BehaviorChange = true },
+            OfficialClosureContract() with { BehaviorChange = true });
+
+        Assert.Contains(errors, error => error.Contains("ResearchShadow", StringComparison.Ordinal));
+        Assert.Contains(errors, error => error.Contains("behavior", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void HistoricalForensicsAndBlockedF2AcquisitionRemainSeparateFromCurrentClosure()
+    {
+        Assert.Empty(DocumentationStateGuard.ValidatePostAttemptCurrentState(
+            "LANE.0.CORRECTIVE_SUCCESSOR.OFFICIAL_EXECUTION_CLOSURE", true, true,
+            "AUTHORIZED_CORRECTIVE_ATTEMPT_CONSUMED", "PROHIBITED",
+            "NOT_YET_PREREGISTERED_NOT_AUTHORIZED"));
+        Assert.Empty(DocumentationStateGuard.ValidatePhaseContracts([
+            OfficialClosureContract(),
+            new PhaseContractProjection("F2.ACQ", "BlockedPrerequisite", false, "BLOCKED",
+                "CONDITIONAL_ON_EXTERNAL_DATA")
+        ]));
+    }
+
     [Theory]
     [InlineData("README.md")]
     [InlineData("PROJECT_STATUS.md")]
@@ -286,7 +348,26 @@ public sealed class DocumentationStateGuardTests
         "NOT_AUTHORIZED", "D1", "ChordCompletion Resulting-State A/B", "NOT_AUTHORIZED",
         "F2.ACQ", "BLOCKED", "F2", "CONTINUE_CONDITIONALLY",
         "legacy-experimental.1", "none", "prohibited",
-        "not preregistered / not authorized", 518, 0, 0);
+        "not preregistered / not authorized", 518, 0, 0, "CURRENT_TEST_RUN");
+
+    private static PhaseContractProjection OfficialClosureContract() => new(
+        "LANE.0.CORRECTIVE_SUCCESSOR.OFFICIAL_EXECUTION_CLOSURE", "ResearchShadow", false,
+        "COMPLETE", "NO_RETRY_OR_SUCCESSOR_AUTHORIZED");
+
+    private static OfficialExecutionClosureProjection OfficialClosure() => new(
+        "COMPLETE", "NON_PUBLISHABLE",
+        "f439b1f05bef0a4442e09a018cf003cb0cf35b5e",
+        "0490e2962eecdde1a8b603d18cd647afbffbcf4e",
+        true, true,
+        "1C7E263C0C16D8C44D57465390B73393B9940816D274DBE1D6FF8981FF33E8F7",
+        true, "RECEIPT_VERIFIED_ATTEMPT_CONSUMED",
+        "45460BE1AFE8319891CB64B1483EC0401B5BBA409E1B48B68855938EE54A2FA7",
+        "A543A87DF7585DD54043544ACB1DCDAD6D647114D904D2EB3147925557503A51",
+        "E601DC82D3B7A50165354A1E7D7A9A1C976783BCCC814774E0AF09D93E7E752C",
+        "C11_EXACT_PATH_ADMISSION_LAYOUT_MISMATCH", "LOCATION_00", null, 0, 0,
+        "PROHIBITED", "PROHIBITED", "PROHIBITED", "NONE", "NONE", "NONE", false,
+        "HUMAN-ATTESTED SAME SCIENTIFIC C11; THIS CLOSURE DOES NOT ADD A NEW CRYPTOGRAPHIC CORPUS-EQUIVALENCE CLAIM.",
+        "docs/PHASE_LANE_0_CORRECTIVE_SUCCESSOR_OFFICIAL_EXECUTION_CLOSURE.md");
 
     private static string StateBlock() => """
         Historical reports are deliberately outside this living-state projection.
@@ -303,6 +384,7 @@ public sealed class DocumentationStateGuardTests
         Retry: prohibited<br>
         Successor: not preregistered / not authorized<br>
         Tests: 518 passed / 0 failed / 0 skipped
+        Test verification: CURRENT_TEST_RUN
         <!-- PROJECT-STATE:END -->
         """;
 

@@ -22,7 +22,8 @@ public sealed record DocumentationStateExpectation(
     string Successor,
     int TestsPassed,
     int TestsFailed,
-    int TestsSkipped);
+    int TestsSkipped,
+    string TestVerification);
 
 public sealed record PhaseContractProjection(
     string Id,
@@ -30,6 +31,34 @@ public sealed record PhaseContractProjection(
     bool? BehaviorChange,
     string Status,
     string? Authorization);
+
+public sealed record OfficialExecutionClosureProjection(
+    string Status,
+    string Outcome,
+    string ExecutedPublicHead,
+    string DocumentationClosureHead,
+    bool ReceiptPresent,
+    bool ReceiptConsumed,
+    string ReceiptSha256,
+    bool AuthorityStatePresent,
+    string AuthorityState,
+    string AuthorityStateSha256,
+    string BindingDocumentSha256,
+    string BindingFieldsSha256,
+    string AdmissionFailure,
+    string FailedLocation,
+    string? ScientificOutcome,
+    int ScientificPassesStarted,
+    int ScientificPassesCompleted,
+    string Retry,
+    string Rearm,
+    string DeleteToRetry,
+    string SuccessorAuthorization,
+    string RemediationAuthorization,
+    string Promotion,
+    bool BehaviorChange,
+    string CorpusContinuityStatement,
+    string Report);
 
 public static class DocumentationStateGuard
 {
@@ -105,6 +134,7 @@ public static class DocumentationStateGuard
         Equal("Successor", expected.Successor, "successor authority");
         Equal("Tests", $"{expected.TestsPassed} passed / {expected.TestsFailed} failed / " +
             $"{expected.TestsSkipped} skipped", "test snapshot");
+        Equal("Test verification", expected.TestVerification, "test verification provenance");
         return errors.ToImmutable();
 
         void Equal(string field, string wanted, string meaning)
@@ -152,6 +182,8 @@ public static class DocumentationStateGuard
             "LANE.0.CORRECTIVE_SUCCESSOR.INTEGRATION_PREBINDING_ATOMICITY_PROVENANCE_REMEDIATION";
         const string historicalValidationPortabilityRemediation =
             "LANE.0.CORRECTIVE_SUCCESSOR.INTEGRATION_HISTORICAL_VALIDATION_PORTABILITY_REMEDIATION";
+        const string officialExecutionClosure =
+            "LANE.0.CORRECTIVE_SUCCESSOR.OFFICIAL_EXECUTION_CLOSURE";
         var errors = ImmutableArray.CreateBuilder<string>();
         if (!postAttemptForensicsPresent)
             errors.Add("Current state omits the post-attempt forensic object.");
@@ -163,7 +195,7 @@ public static class DocumentationStateGuard
                 or integrationImplementation or integrationRemediation
                 or integrationPrebindingHardening or integrationPrebindingAuditRemediation
                 or finalAuthorityBoundaryRemediation or atomicityProvenanceRemediation
-                or historicalValidationPortabilityRemediation))
+                or historicalValidationPortabilityRemediation or officialExecutionClosure))
             errors.Add($"Consumed corrective attempt current phase requires post-attempt closure or its preregistered successor, not {currentPhase}.");
         if (attempt != "AUTHORIZED_CORRECTIVE_ATTEMPT_CONSUMED")
             errors.Add("Post-attempt current state must record the authorized corrective attempt as consumed.");
@@ -171,6 +203,51 @@ public static class DocumentationStateGuard
             errors.Add("Post-attempt current state must prohibit retry.");
         if (successor != "NOT_YET_PREREGISTERED_NOT_AUTHORIZED")
             errors.Add("Post-attempt current state must not authorize a successor.");
+        return errors.ToImmutable();
+    }
+
+    public static ImmutableArray<string> ValidateOfficialExecutionClosure(
+        string currentPhase,
+        string? nextRecommendedPhase,
+        string? nextRecommendedAction,
+        string? nextBehavioralPhase,
+        OfficialExecutionClosureProjection closure,
+        PhaseContractProjection phaseContract)
+    {
+        const string phase = "LANE.0.CORRECTIVE_SUCCESSOR.OFFICIAL_EXECUTION_CLOSURE";
+        const string report = "docs/PHASE_LANE_0_CORRECTIVE_SUCCESSOR_OFFICIAL_EXECUTION_CLOSURE.md";
+        var errors = ImmutableArray.CreateBuilder<string>();
+
+        if (currentPhase != phase || nextRecommendedPhase is not null
+            || nextRecommendedAction != "NONE" || nextBehavioralPhase is not null)
+            errors.Add("Official execution closure must be the terminal current phase with no next action.");
+        if (phaseContract.Id != phase || phaseContract.ContractKind != "ResearchShadow"
+            || phaseContract.BehaviorChange is not false || phaseContract.Status != "COMPLETE"
+            || phaseContract.Authorization != "NO_RETRY_OR_SUCCESSOR_AUTHORIZED")
+            errors.Add("Official execution closure must remain ResearchShadow with behaviorChange=false and no successor authority.");
+        if (closure.Status != "COMPLETE" || closure.Outcome != "NON_PUBLISHABLE"
+            || closure.ExecutedPublicHead != "f439b1f05bef0a4442e09a018cf003cb0cf35b5e"
+            || closure.DocumentationClosureHead != "0490e2962eecdde1a8b603d18cd647afbffbcf4e"
+            || !closure.ReceiptPresent || !closure.ReceiptConsumed
+            || closure.ReceiptSha256 != "1C7E263C0C16D8C44D57465390B73393B9940816D274DBE1D6FF8981FF33E8F7"
+            || !closure.AuthorityStatePresent
+            || closure.AuthorityState != "RECEIPT_VERIFIED_ATTEMPT_CONSUMED"
+            || closure.AuthorityStateSha256 != "45460BE1AFE8319891CB64B1483EC0401B5BBA409E1B48B68855938EE54A2FA7"
+            || closure.BindingDocumentSha256 != "A543A87DF7585DD54043544ACB1DCDAD6D647114D904D2EB3147925557503A51"
+            || closure.BindingFieldsSha256 != "E601DC82D3B7A50165354A1E7D7A9A1C976783BCCC814774E0AF09D93E7E752C")
+            errors.Add("Official execution closure identity or durable receipt state drifted.");
+        if (closure.AdmissionFailure != "C11_EXACT_PATH_ADMISSION_LAYOUT_MISMATCH"
+            || closure.FailedLocation != "LOCATION_00" || closure.ScientificOutcome is not null
+            || closure.ScientificPassesStarted != 0 || closure.ScientificPassesCompleted != 0)
+            errors.Add("Official execution closure must preserve the pre-science C11 admission failure.");
+        if (closure.Retry != "PROHIBITED" || closure.Rearm != "PROHIBITED"
+            || closure.DeleteToRetry != "PROHIBITED" || closure.SuccessorAuthorization != "NONE"
+            || closure.RemediationAuthorization != "NONE" || closure.Promotion != "NONE")
+            errors.Add("Official execution closure cannot authorize retry, remediation, successor or promotion.");
+        if (closure.BehaviorChange || closure.Report != report
+            || closure.CorpusContinuityStatement != "HUMAN-ATTESTED SAME SCIENTIFIC C11; THIS CLOSURE DOES NOT ADD A NEW CRYPTOGRAPHIC CORPUS-EQUIVALENCE CLAIM.")
+            errors.Add("Official execution closure behavior, report or human-attested corpus statement drifted.");
+
         return errors.ToImmutable();
     }
 

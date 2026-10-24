@@ -1,6 +1,6 @@
 # Project Status
 
-Última actualización: 2026-10-05. Este documento representa únicamente el estado actual y debe sobrescribirse al cerrar cada fase.
+Última actualización: 2026-10-07. Este documento representa únicamente el estado actual y debe sobrescribirse al cerrar cada fase.
 
 ## Resumen
 
@@ -53,7 +53,7 @@ ManiaAddNotesLab funciona como laboratorio CLI/Web para generar variantes `.osu`
 | LANE.0.CORRECTIVE_SUCCESSOR.INTEGRATION_FINAL_AUTHORITY_BOUNDARY_REMEDIATION — Final Authority-to-Science Boundary Remediation | **COMPLETE — READY_FOR_FINAL_INDEPENDENT_PREBINDING_REAUDIT** | FB-R1…FB-R5 cerrados con una única capacidad oficial, admisión interna, destinos derivados y cierre binario durable. Sin C11, binding, receipt real, ejecución o promoción. |
 | LANE.0.CORRECTIVE_SUCCESSOR.INTEGRATION_PREBINDING_ATOMICITY_PROVENANCE_REMEDIATION — Authority Atomicity and Provenance Remediation | **COMPLETE — READY_FOR_FINAL_INDEPENDENT_PREBINDING_REAUDIT** | AP-R1/AP-R2: receipt como primer consumo durable, coordinador sellado dueño del checkout no-hardlink y handshake `PRE_RECEIPT_READY` → `RECEIPT_VERIFIED`. Sin C11, binding, receipt real, ejecución o promoción. |
 | LANE.0.CORRECTIVE_SUCCESSOR.INTEGRATION_HISTORICAL_VALIDATION_PORTABILITY_REMEDIATION — Historical Validation Portability Remediation | **COMPLETE — READY_FOR_FINAL_INDEPENDENT_PREBINDING_REAUDIT** | HV-P1 elimina del test actual una expectativa dependiente de bytes físicos del checkout, preservando intactos contrato, validador exact-byte y fail-closed histórico. |
-| LANE.0.CORRECTIVE_SUCCESSOR.OFFICIAL_EXECUTION_CLOSURE — Official Execution Closure | **DOCUMENTED — DURABLE ONE-SHOT CONSUMED / NON_PUBLISHABLE / NO RETRY** | Receipt y authority-state preservados; admisión C11 exact-path falló por layout físico incompatible antes de cualquier pasada científica. No autoriza successor ni promoción. |
+| LANE.0.CORRECTIVE_SUCCESSOR.OFFICIAL_EXECUTION_CLOSURE — Official Execution Closure | **COMPLETE — NON_PUBLISHABLE / DURABLE ONE-SHOT CONSUMED / NO RETRY** | Receipt y authority-state preservados; admisión C11 exact-path falló por layout físico incompatible antes de cualquier pasada científica. No autoriza successor ni promoción. |
 | G1 — Interior Relation Semantics A/B | **FUTURE / NOT_AUTHORIZED** | No existe treatment activo ni expuesto. |
 | G2 — Causal Articulation A/B | **FUTURE / NOT_AUTHORIZED** | No existe treatment activo; G1 abstention no lo dispara. |
 | H — ParentArticulationPlan | **FUTURE / NOT_AUTHORIZED** | No existe planner de cortes múltiples activo. |
@@ -311,20 +311,21 @@ La consulta de vulnerabilidades de NuGet puede emitir `NU1900` cuando `api.nuget
 `F2.ACQ` permanece **BLOCKED ON EXTERNAL DATA** y F2 sigue `CONTINUE_CONDITIONALLY`. SAFETY.REMEDIATION.GATE permanece **NEEDS_REVIEW / NO PROMOTION**; G1.GATE conserva el mismo límite. C2 permanece **DEFERRED** y MapperSupport, G1 utility, G2 y H no están autorizados. LANE.0 conserva sólo sus cifras históricas y su certificación está **SUSPENDED / PENDING_RECERTIFICATION**. El intento correctivo histórico está consumido, terminó `INVALID / NOT PUBLISHABLE` y no puede reintentarse. El Corrective Successor oficial consumió después su propio receipt y terminó `NON_PUBLISHABLE` durante admisión C11 exact-path, antes de iniciar ciencia. Ambos cierres prohíben retry; no existe remediación, successor o promoción autorizada.
 
 <!-- PROJECT-STATE:BEGIN -->
-Current phase: LANE.0.CORRECTIVE_SUCCESSOR.INTEGRATION_HISTORICAL_VALIDATION_PORTABILITY_REMEDIATION — COMPLETE — OUTCOME READY_FOR_FINAL_INDEPENDENT_PREBINDING_REAUDIT<br>
+Current phase: LANE.0.CORRECTIVE_SUCCESSOR.OFFICIAL_EXECUTION_CLOSURE — COMPLETE — OUTCOME NON_PUBLISHABLE<br>
 Next actionable research candidate: none<br>
 Next actionable authorization: N/A<br>
 Next behavioral phase: none<br>
 Next behavioral authorization: N/A<br>
 Retry: prohibited<br>
-Successor: Historical validation portability remediation complete / final independent prebinding reaudit pending / C11 science not authorized<br>
+Successor: durable one-shot consumed / no retry / no successor authorized<br>
 Blocked prerequisite: F2.ACQ — BLOCKED<br>
 Research branch: F2 — CONTINUE_CONDITIONALLY<br>
 Behavior policy: `legacy-experimental.1`<br>
 Behavior change: none<br>
 Evidence profile: `phase-a.1`<br>
 Diagnostic schema: `phase-c1-2-shadow.1`<br>
-Tests: 1202 passed / 0 failed / 0 skipped
+Tests: 1306 passed / 0 failed / 0 skipped
+Test verification: EXTERNAL_WINDOWS_POWERSHELL_VERIFIED
 <!-- PROJECT-STATE:END -->
 
 Detalles y evidencia: [D1.SAFETY](docs/PHASE_D1_SAFETY_ATTRIBUTABLE_GEOMETRY_REPORT.md) documenta el segundo hard abort causal; [D1](docs/PHASE_D1_RESULTING_STATE_AB_REPORT.md) permanece Outcome C histórico; D1.GATE y D1.0 conservan sus contratos previos.

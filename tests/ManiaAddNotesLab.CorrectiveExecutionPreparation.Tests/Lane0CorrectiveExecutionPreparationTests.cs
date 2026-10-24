@@ -1,9 +1,13 @@
 using System.Collections.Immutable;
+using System.Diagnostics;
 using ManiaAddNotesLab.Core;
 using Xunit;
 
 public sealed class Lane0CorrectiveExecutionPreparationTests
 {
+    private const string HistoricalPublishedCommit =
+        "0490e2962eecdde1a8b603d18cd647afbffbcf4e";
+
     [Fact]
     public void BindingAbsentBlocksBeforeCorpusAccess()
     {
@@ -200,16 +204,24 @@ public sealed class Lane0CorrectiveExecutionPreparationTests
     [Fact]
     public void CanonicalBindingAbsenceBlocksFullRouteBeforeCorpusAccess()
     {
-        var root = RepositoryRoot();
-        var adapter = new FakeAdapter([]);
-        var result = Lane0CorrectiveExecutionPreparation.Execute(new(root,
-            Path.Combine(root, Lane0CorrectiveExecutionPreparation.CanonicalBindingPath),
-            Path.Combine(root, "docs/lane_0_corrective_execution_preparation_contract.json"),
-            Path.Combine(root, "docs/lane_0_corrective_evaluator_hardening_contract.json"),
-            "unused-manifest", "unused-corpus",
-            Path.Combine(root, Lane0CorrectiveExecutionPreparation.OfficialOutputPath)), adapter);
-        Assert.Equal("BLOCKED", result.Outcome);
-        Assert.Equal(0, adapter.AccessCalls);
+        var root = CloneHistoricalPublishedState();
+        try
+        {
+            var adapter = new FakeAdapter([]);
+            var result = Lane0CorrectiveExecutionPreparation.Execute(new(root,
+                Path.Combine(root, Lane0CorrectiveExecutionPreparation.CanonicalBindingPath),
+                Path.Combine(root, "docs/lane_0_corrective_execution_preparation_contract.json"),
+                Path.Combine(root, "docs/lane_0_corrective_evaluator_hardening_contract.json"),
+                "unused-manifest", "unused-corpus",
+                Path.Combine(root, Lane0CorrectiveExecutionPreparation.OfficialOutputPath)), adapter);
+            Assert.Equal("BLOCKED", result.Outcome);
+            Assert.Equal("Canonical publication binding is absent.", result.Reason);
+            Assert.Equal(0, adapter.AccessCalls);
+        }
+        finally
+        {
+            DeleteTree(root);
+        }
     }
 
     [Fact]
@@ -259,25 +271,34 @@ public sealed class Lane0CorrectiveExecutionPreparationTests
     [Fact]
     public void PublishedContractReproducesScientificInputsAndElevenCaseRule()
     {
-        var root = RepositoryRoot();
-        var state = Lane0CorrectiveExecutionPreparation.LoadPublishedState(root,
-            Path.Combine(root, "docs/lane_0_corrective_execution_preparation_contract.json"),
-            Path.Combine(root, "docs/lane_0_corrective_evaluator_hardening_contract.json"));
-        Assert.Equal(Lane0CorrectiveEvaluationRunner.FrozenHistoricalSnapshot, state.HistoricalSnapshot);
-        Assert.Equal(11, state.HistoricalCaseRule.ExpectedCount);
-        Assert.Equal(7, state.HistoricalCaseRule.ExpectedKeymode);
-        Assert.Equal(9, state.HistoricalCaseRule.ExpectedChartDistribution[
-            "20651C9B11DBB0D7BA2D64A8F167577AE0452762EEA83C5A7558BA89B8D2C788"]);
-        Assert.Equal(2, state.HistoricalCaseRule.ExpectedChartDistribution[
-            "E73B098A4D4C99D716D2C53B3EA3A4BFD1A75059881F30DB416631B5EDB972D4"]);
+        var root = CloneHistoricalPublishedState();
+        try
+        {
+            var state = Lane0CorrectiveExecutionPreparation.LoadPublishedState(root,
+                Path.Combine(root, "docs/lane_0_corrective_execution_preparation_contract.json"),
+                Path.Combine(root, "docs/lane_0_corrective_evaluator_hardening_contract.json"));
+            Assert.Equal(Lane0CorrectiveEvaluationRunner.FrozenHistoricalSnapshot, state.HistoricalSnapshot);
+            Assert.Equal(11, state.HistoricalCaseRule.ExpectedCount);
+            Assert.Equal(7, state.HistoricalCaseRule.ExpectedKeymode);
+            Assert.Equal(9, state.HistoricalCaseRule.ExpectedChartDistribution[
+                "20651C9B11DBB0D7BA2D64A8F167577AE0452762EEA83C5A7558BA89B8D2C788"]);
+            Assert.Equal(2, state.HistoricalCaseRule.ExpectedChartDistribution[
+                "E73B098A4D4C99D716D2C53B3EA3A4BFD1A75059881F30DB416631B5EDB972D4"]);
+        }
+        finally
+        {
+            DeleteTree(root);
+        }
     }
 
     [Fact]
-    public void FinalCanonicalBindingPathIsAbsent()
+    public void FinalCanonicalBindingPathIsAbsentFromPublishedHead()
     {
         var root = RepositoryRoot();
-        Assert.False(File.Exists(Path.Combine(root,
-            Lane0CorrectiveExecutionPreparation.CanonicalBindingPath)));
+        Assert.Equal(HistoricalPublishedCommit, GitOutput(root, "rev-parse", "--verify",
+            $"{HistoricalPublishedCommit}^{{commit}}"));
+        Assert.NotEqual(0, GitExitCode(root, "cat-file", "-e",
+            $"{HistoricalPublishedCommit}:{Lane0CorrectiveExecutionPreparation.CanonicalBindingPath}"));
     }
 
     private static Lane0CorrectiveExecutionPreparationResult Run(string? binding, FakeAdapter adapter,
@@ -356,6 +377,76 @@ public sealed class Lane0CorrectiveExecutionPreparationTests
         return path;
     }
 
+    private static string CloneHistoricalPublishedState()
+    {
+        var source = RepositoryRoot();
+        Assert.Equal(HistoricalPublishedCommit, GitOutput(source, "rev-parse", "--verify",
+            $"{HistoricalPublishedCommit}^{{commit}}"));
+        Assert.Equal(0, GitExitCode(source, "merge-base", "--is-ancestor",
+            HistoricalPublishedCommit, "HEAD"));
+        var clone = Path.Combine(Path.GetTempPath(),
+            $"lane0-execution-prep-historical-{Guid.NewGuid():N}");
+        try
+        {
+            Git(source, "clone", "--no-hardlinks", "--no-checkout", "--", source, clone);
+            Git(clone, "checkout", "--detach", HistoricalPublishedCommit);
+            Assert.Equal(HistoricalPublishedCommit, GitOutput(clone, "rev-parse", "HEAD"));
+            Assert.Empty(GitOutput(clone, "status", "--porcelain", "--untracked-files=no"));
+            return clone;
+        }
+        catch
+        {
+            DeleteTree(clone);
+            throw;
+        }
+    }
+
+    private static string GitOutput(string root, params string[] arguments)
+    {
+        var result = RunGit(root, arguments);
+        if (result.ExitCode != 0)
+            throw new InvalidOperationException(result.StandardError);
+        return result.StandardOutput.Trim();
+    }
+
+    private static int GitExitCode(string root, params string[] arguments) =>
+        RunGit(root, arguments).ExitCode;
+
+    private static void Git(string root, params string[] arguments)
+    {
+        var result = RunGit(root, arguments);
+        if (result.ExitCode != 0)
+            throw new InvalidOperationException(result.StandardError);
+    }
+
+    private static ProcessResult RunGit(string root, params string[] arguments)
+    {
+        var start = new ProcessStartInfo("git")
+        {
+            WorkingDirectory = root,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false
+        };
+        foreach (var argument in arguments)
+            start.ArgumentList.Add(argument);
+        using var process = Process.Start(start)
+            ?? throw new InvalidOperationException("Cannot run git.");
+        var stdout = process.StandardOutput.ReadToEnd();
+        var stderr = process.StandardError.ReadToEnd();
+        process.WaitForExit();
+        return new(process.ExitCode, stdout, stderr);
+    }
+
+    private static void DeleteTree(string path)
+    {
+        if (!Directory.Exists(path))
+            return;
+        foreach (var entry in Directory.EnumerateFileSystemEntries(path, "*", SearchOption.AllDirectories))
+            File.SetAttributes(entry, FileAttributes.Normal);
+        Directory.Delete(path, true);
+    }
+
     private static string RepositoryRoot()
     {
         var current = new DirectoryInfo(AppContext.BaseDirectory);
@@ -372,4 +463,6 @@ public sealed class Lane0CorrectiveExecutionPreparationTests
         public FakeAdapter(Func<int, ImmutableArray<Lane0CorrectiveChartInput>> factory) => _factory = factory;
         public ImmutableArray<Lane0CorrectiveChartInput> Load() => _factory(++AccessCalls);
     }
+
+    private sealed record ProcessResult(int ExitCode, string StandardOutput, string StandardError);
 }
