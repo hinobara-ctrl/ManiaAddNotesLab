@@ -189,16 +189,24 @@ public sealed class Lane0CorrectiveExecutionPreparationTests
     [Fact]
     public void NonCanonicalBindingPathFailsBeforeCorpusAccess()
     {
-        var root = RepositoryRoot();
-        var adapter = new FakeAdapter([]);
-        var result = Lane0CorrectiveExecutionPreparation.Execute(new(root,
-            Path.Combine(root, "docs/not-the-binding.json"),
-            Path.Combine(root, "docs/lane_0_corrective_execution_preparation_contract.json"),
-            Path.Combine(root, "docs/lane_0_corrective_evaluator_hardening_contract.json"),
-            "unused-manifest", "unused-corpus",
-            Path.Combine(root, Lane0CorrectiveExecutionPreparation.OfficialOutputPath)), adapter);
-        Assert.Equal("INVALID", result.Outcome);
-        Assert.Equal(0, adapter.AccessCalls);
+        var root = CloneHistoricalPublishedState();
+        try
+        {
+            var adapter = new FakeAdapter([]);
+            var result = Lane0CorrectiveExecutionPreparation.Execute(new(root,
+                Path.Combine(root, "docs/not-the-binding.json"),
+                Path.Combine(root, "docs/lane_0_corrective_execution_preparation_contract.json"),
+                Path.Combine(root, "docs/lane_0_corrective_evaluator_hardening_contract.json"),
+                "unused-manifest", "unused-corpus",
+                Path.Combine(root, Lane0CorrectiveExecutionPreparation.OfficialOutputPath)), adapter);
+            Assert.Equal("INVALID", result.Outcome);
+            Assert.Equal("Only the canonical publication binding path is accepted.", result.Reason);
+            Assert.Equal(0, adapter.AccessCalls);
+        }
+        finally
+        {
+            DeleteTree(root);
+        }
     }
 
     [Fact]
@@ -227,15 +235,23 @@ public sealed class Lane0CorrectiveExecutionPreparationTests
     [Fact]
     public void NonOfficialOutputPathFailsBeforeCorpusAccess()
     {
-        var root = RepositoryRoot();
-        var adapter = new FakeAdapter([]);
-        var result = Lane0CorrectiveExecutionPreparation.Execute(new(root,
-            Path.Combine(root, Lane0CorrectiveExecutionPreparation.CanonicalBindingPath),
-            Path.Combine(root, "docs/lane_0_corrective_execution_preparation_contract.json"),
-            Path.Combine(root, "docs/lane_0_corrective_evaluator_hardening_contract.json"),
-            "unused-manifest", "unused-corpus", Path.Combine(root, ".artifacts/not-official")), adapter);
-        Assert.Equal("INVALID", result.Outcome);
-        Assert.Equal(0, adapter.AccessCalls);
+        var root = CloneHistoricalPublishedState();
+        try
+        {
+            var adapter = new FakeAdapter([]);
+            var result = Lane0CorrectiveExecutionPreparation.Execute(new(root,
+                Path.Combine(root, Lane0CorrectiveExecutionPreparation.CanonicalBindingPath),
+                Path.Combine(root, "docs/lane_0_corrective_execution_preparation_contract.json"),
+                Path.Combine(root, "docs/lane_0_corrective_evaluator_hardening_contract.json"),
+                "unused-manifest", "unused-corpus", Path.Combine(root, ".artifacts/not-official")), adapter);
+            Assert.Equal("INVALID", result.Outcome);
+            Assert.Equal("Only the frozen corrective output path is accepted.", result.Reason);
+            Assert.Equal(0, adapter.AccessCalls);
+        }
+        finally
+        {
+            DeleteTree(root);
+        }
     }
 
     [Fact]
