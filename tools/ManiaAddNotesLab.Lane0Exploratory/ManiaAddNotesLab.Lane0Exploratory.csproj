@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+  </PropertyGroup>
+  <ItemGroup>
+    <RuntimeHostConfigurationOption Include="System.GC.HeapHardLimit" Value="17179869184" />
+    <ProjectReference Include="../../src/ManiaAddNotesLab.Core/ManiaAddNotesLab.Core.csproj" />
+    <!-- Compile the existing sources unchanged, as the research tests do. No official entrypoint. -->
+    <Compile Include="../ManiaAddNotesLab.Experiments/Lane0FeasibilityRunner.cs" Link="Existing/Lane0FeasibilityRunner.cs" />
+    <Compile Include="../ManiaAddNotesLab.Experiments/Lane0CorrectiveEvaluationRunner.cs" Link="Existing/Lane0CorrectiveEvaluationRunner.cs" />
+    <Compile Include="../ManiaAddNotesLab.Experiments/Lane0CorrectiveSuccessorEvaluator.cs" Link="Existing/Lane0CorrectiveSuccessorEvaluator.cs" />
+    <Compile Include="../ManiaAddNotesLab.Experiments/Lane0CorrectiveSuccessorPackage.cs" Link="Existing/Lane0CorrectiveSuccessorPackage.cs" />
+    <Compile Include="../ManiaAddNotesLab.Experiments/Lane0CorrectiveSuccessorExecutionPreparation.cs" Link="Existing/Lane0CorrectiveSuccessorExecutionPreparation.cs" />
+    <Compile Include="../ManiaAddNotesLab.Experiments/Lane0CorrectiveSuccessorFrozenC11Adapter.cs" Link="Existing/Lane0CorrectiveSuccessorFrozenC11Adapter.cs" />
+  </ItemGroup>
+</Project>
