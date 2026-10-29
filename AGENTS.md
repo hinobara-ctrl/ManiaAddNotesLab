@@ -13,6 +13,7 @@
 - Read `PROJECT_STATUS.md` for the current human-readable summary.
 - Read `docs/PROJECT_STATE.json` for canonical phase and authorization state.
 - Use `DOCUMENTATION_INDEX.md` to find the research relevant to the task.
+- For P-series research, consult the P-Series Research Tracker in `ROADMAP.md` and its design/results/dependency links. It communicates direction, not execution authority; always verify `docs/PROJECT_STATE.json` and explicit human authorization before acting.
 - Read source interfaces and historical reports needed to assess the specific claim.
 - Do not require the entire documentation archive for every small request.
 - Use `docs/PHASE_CLOSURE_PROTOCOL.md` for an explicitly authorized phase transition.

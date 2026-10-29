@@ -4,6 +4,37 @@ Resumen humano del plan incremental. El diseño, gates, rollback y criterios com
 
 [Propuesta de prioridades post-LANE.0](docs/RESEARCH_POST_LANE0_QUESTION_DEPENDENCY_MAP.md): preguntas P1–P7 y dependencias para revisión; no abre una fase activa ni autoriza ejecución.
 
+## P-Series Research Tracker — P1 to P7
+
+Programa de investigación basado en evidencia para reducir decisiones legacy arbitrarias: relaciones originales del mapper, contexto comparable, alternativas, transformaciones LN, intensidad, composición y representación temporal. No busca maximizar notas añadidas ni sustituir constantes por otras fórmulas arbitrarias. Las preguntas y dependencias completas están en el [mapa P1–P7](docs/RESEARCH_POST_LANE0_QUESTION_DEPENDENCY_MAP.md).
+
+**Tracker informativo:** publicación de un diseño, éxito analítico local y documentación autorizada son estados de trabajo diferentes de una fase científica/conductual canónicamente autorizada. Este tracker no activa fases ni sustituye [PROJECT_STATE](docs/PROJECT_STATE.json), los cierres históricos o autorización humana explícita. No concede recertificación oficial LANE.0 ni permiso para la siguiente tarea.
+
+| Research ID | Pregunta / objetivo | Estado de trabajo | Evidencia / referencia | Límite / blocker | Siguiente acción propuesta |
+|---|---|---|---|---|---|
+| P1 | Cobertura de relaciones originales frente a eligibility, ranking y cap legacy. | P1.0 publicado; P1.1 análisis local reportado `VALID_OBSERVATIONAL_DESCRIPTION`, 45 controles. | [Prerregistro P1.0](docs/RESEARCH_P1_COVERAGE_ATTRIBUTION_PREREGISTRATION.md); `.artifacts/p1-coverage-observational-01/integrity_scope.json` local. | Observacional/no oficial; soporte excluido no equivale a oportunidad generativa legal. | Conservar resultado y sus límites como entrada de P2/P3; revisión independiente, sin reabrir gates. |
+| P2 | Comparabilidad, soporte, contradicción, NoContext, ambigüedad y composición por chart bajo holdout corregido. | P2.0 publicado; P2.1 análisis local reportado `VALID_OBSERVATIONAL_DESCRIPTION`, 54 controles y repetición offline byte-identical. | [Diseño P2.0](docs/RESEARCH_P2_COMPARABLE_CONTEXT_DESIGN.md); `.artifacts/p2-comparable-context-observational-01/` local: atlas y A–D. 16.881 relaciones, 7.063 comparables, 2.116 soportadas y 9.818 NoContext. | Variación entre charts; NoContext puede tener otros miembros exactos excluidos por higiene de donors. No es autoridad de selección; alternativas/donors G1 corregidos incompletos. | Revisar descripción; conservar sus denominadores y provenance al preparar P3. |
+| P3.A | Alternativas exactas lane y TapHead/LongNoteHead, discriminación contextual, conflicto y abstención. | Documentación autorizada: P3.A.0; P3.A.1 **NOT AUTHORIZED**. | [Diseño P3.A.0](docs/RESEARCH_P3_A_LANE_TYPE_ALTERNATIVES_DESIGN.md); D0/D0.1/D0.2/F1 existentes. | Summaries no conservan sets exactos; details grandes pendientes de integridad completa y compatibilidad D0.2 `.1`/`.2`. | Revisión humana independiente y publicación de P3.A.0; luego decidir autorización acotada P3.A.1. |
+| P3.B | Alternativas de relaciones LN completas: lane, duración, endpoint y Contained/EqualEnd/Crossing. | Investigación propuesta; ejecución no autorizada. | [Mapa P3/P4](docs/RESEARCH_POST_LANE0_QUESTION_DEPENDENCY_MAP.md); G1/LANE.0 corregidos. | Firmas alternativas y accepted donor identities corregidos no están completos en aggregates. | Diseñar adquisición/proyección mínima de evidencia faltante solo con autorización separada. |
+| P3.C | Síntesis de principios compartidos entre P3.A/P3.B. | Investigación propuesta; ejecución no autorizada. | [Mapa de dependencias](docs/RESEARCH_POST_LANE0_QUESTION_DEPENDENCY_MAP.md). | Depende de A/B; poblaciones incompatibles no se fusionan ni producen selector universal. | Revisar principios/evidencia conjunta cuando A/B lo permitan. |
+| P4 | Gaps tipados, retriggers y articulación; soporte original y legalidad del estado completo. | Investigación propuesta; G2/H conductuales siguen no autorizados. | [Mapa P4](docs/RESEARCH_POST_LANE0_QUESTION_DEPENDENCY_MAP.md); F2 y SAFETY históricos. | Abundancia LN/G1 no prueba articulación soportada, legal o útil. | Formular pregunta acotada tras contexto/alternativas y gates de safety; autorización propia. |
+| P5 | Intensidad, exposición, probabilidad de admisión y abstención. | Investigación propuesta; sin cambio de defaults autorizado. | [Mapa P5](docs/RESEARCH_POST_LANE0_QUESTION_DEPENDENCY_MAP.md); [decision audit](docs/BEHAVIOR_DECISION_AUDIT.md). | Counts no identifican preferencia ni probabilidad de corrección. | Investigar significado de intensidad tras alternativas/contexto, sin nueva fórmula arbitraria. |
+| P6 | Compatibilidad de adiciones múltiples, witnesses joint y validez del estado resultante. | Investigación propuesta; D1 histórico permanece PARKED. | [Mapa P6](docs/RESEARCH_POST_LANE0_QUESTION_DEPENDENCY_MAP.md); D1.0/SAFETY históricos. | k=2 no extrapola composición irrestricta; soporte marginal no demuestra joint ni safety. | Diseñar ensayo acotado solo tras P3–P5 y atribución de safety; permiso separado. |
+| P7 | Representación/quantization e intención temporal latente. | Condicionalmente bloqueado por evidencia externa; sin ejecución autorizada. | [Mapa P7](docs/RESEARCH_POST_LANE0_QUESTION_DEPENDENCY_MAP.md); F2.3/F2.ACQ. | Falta evidencia mapper-authored pre-export con intención etiquetada independiente. | Obtener/revisar ground truth con autorización; no inferir intención desde ms exportados. |
+
+### Current research focus
+
+- **Tarea documental actual:** P3.A.0 — prerregistro de alternativas lane/type; no fase canónica nueva.
+- **Paso inmediato:** revisión humana independiente y publicación del diseño/tracker; publicación no autoriza ejecutar.
+- **Posible tarea siguiente:** P3.A.1, solo con autorización separada y verificación de evidencia/compatibilidad disponibles.
+- **Dirección posterior:** P3.B, P3.C, P4, P5, P6 y P7 condicional, cada uno sujeto a sus dependencias y permisos.
+
+P1 expuso la frontera de cobertura; P2 distinguió soporte contextual de ausencia/contradicción; P3 estudia alternativas concretas antes de seleccionar. P4–P6 tratan transformaciones, intensidad y composición; P7 necesita ground truth temporal independiente. Ninguna flecha hace esas tareas automáticamente ejecutables.
+
+**Mantenimiento:** actualizar este tracker solo cuando trabajo documental explícitamente autorizado cambie evidencia o estado de investigación. Registrar qué cambió, su enlace y provenance publicada/local/histórica, qué pregunta se resolvió o sigue abierta, el próximo paso concreto y si está autorizado. No reescribir outcomes previos para alinearlos con el plan. Los artifacts locales ignorados no acompañan necesariamente un checkout; su ausencia exige reportar la dependencia, no recrearlos.
+
+## Historical A–K roadmap
+
 | Fase | Estado | Propósito |
 |---|---|---|
 | A — Evidence infrastructure | ✅ COMPLETE | Perfil inmutable, original-only, con IDs, relaciones y provenance; no cambia generación. |

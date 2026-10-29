@@ -6,7 +6,7 @@ Los documentos maestros describen sólo el estado actual y se actualizan en cada
 
 - [README](README.md) — entrada principal, propósito, estado y ejecución rápida.
 - [PROJECT_STATUS](PROJECT_STATUS.md) — fuente breve de verdad sobre lo activo, shadow, riesgos y siguiente paso.
-- [ROADMAP](ROADMAP.md) — secuencia A–K resumida para lectura humana.
+- [ROADMAP](ROADMAP.md) — secuencia histórica A–K y P-Series Research Tracker vivo, informativo y sin autoridad de ejecución.
 - [ARCHITECTURE](ARCHITECTURE.md) — fronteras estables entre evidencia, generación, geometría y validez.
 - [DOCUMENTATION_INDEX](DOCUMENTATION_INDEX.md) — mapa de la documentación del repositorio.
 - [PROJECT_STATE](docs/PROJECT_STATE.json) — resumen machine-readable del estado verificable y contratos separados de fase research/conductual; los reports históricos prevalecen si existe divergencia.
@@ -19,6 +19,7 @@ Los documentos maestros describen sólo el estado actual y se actualizan en cada
 - [Technical implementation roadmap](docs/MAPPER_DERIVED_IMPLEMENTATION_ROADMAP.md) — gates, contratos, riesgos y criterios completos por fase.
 - [Behavior decision audit](docs/BEHAVIOR_DECISION_AUDIT.md) — inventario de decisiones numéricas y categóricas que aún afectan o podrían afectar estilo.
 - [Post-LANE.0 question dependency map](docs/RESEARCH_POST_LANE0_QUESTION_DEPENDENCY_MAP.md) — propuesta P1–P7 basada en el exploratorio corregido; sin fase activa ni autorización de ejecución.
+- [P3.A.0 lane/type alternatives design](docs/RESEARCH_P3_A_LANE_TYPE_ALTERNATIVES_DESIGN.md) — prerregistro de alternativas exactas de lane/head type e inventario de factibilidad; P3.A.1 no autorizado.
 
 ## Phase Reports / Historical Evidence
 
