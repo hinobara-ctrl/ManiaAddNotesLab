@@ -18,6 +18,7 @@ Los documentos maestros describen sólo el estado actual y se actualizan en cada
 - [EXPERIMENTS](docs/EXPERIMENTS.md) — hipótesis y protocolo para A/B y playtesting.
 - [Technical implementation roadmap](docs/MAPPER_DERIVED_IMPLEMENTATION_ROADMAP.md) — gates, contratos, riesgos y criterios completos por fase.
 - [Behavior decision audit](docs/BEHAVIOR_DECISION_AUDIT.md) — inventario de decisiones numéricas y categóricas que aún afectan o podrían afectar estilo.
+- [Post-LANE.0 question dependency map](docs/RESEARCH_POST_LANE0_QUESTION_DEPENDENCY_MAP.md) — propuesta P1–P7 basada en el exploratorio corregido; sin fase activa ni autorización de ejecución.
 
 ## Phase Reports / Historical Evidence
 

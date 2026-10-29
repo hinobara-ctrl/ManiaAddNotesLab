@@ -2,6 +2,8 @@
 
 Resumen humano del plan incremental. El diseño, gates, rollback y criterios completos están en [Mapper-Derived Implementation Roadmap](docs/MAPPER_DERIVED_IMPLEMENTATION_ROADMAP.md).
 
+[Propuesta de prioridades post-LANE.0](docs/RESEARCH_POST_LANE0_QUESTION_DEPENDENCY_MAP.md): preguntas P1–P7 y dependencias para revisión; no abre una fase activa ni autoriza ejecución.
+
 | Fase | Estado | Propósito |
 |---|---|---|
 | A — Evidence infrastructure | ✅ COMPLETE | Perfil inmutable, original-only, con IDs, relaciones y provenance; no cambia generación. |
