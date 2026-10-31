@@ -23,6 +23,7 @@ Los documentos maestros describen sólo el estado actual y se actualizan en cada
 - [P3.B.0 LN–LN relationship alternatives design](docs/RESEARCH_P3_B_LN_RELATION_ALTERNATIVES_DESIGN.md) — prerregistro documental parent–anchor–witness, firmas joint y evidencia corregida faltante; refina P3.A/B/C/D, sin autorizar P3.B.1.
 - [P3.B.ACQ.0 acquisition preparation](docs/RESEARCH_P3_B_ACQUISITION_PREPARATION.md) — extractor interno LN–LN, validación externa .NET 8 y auditoría estática prepublicación; preparado para revisión independiente, sin adquisición C11 ni P3.B.1.
 - [P3.B.ACQ.1 authenticated acquisition design](docs/RESEARCH_P3_B_ACQ_1_AUTHENTICATED_EVIDENCE_ACQUISITION_DESIGN.md) — diseño enmendado reuse-first con Audit singleton y código histórico intacto; equivalencia/recursos pendientes, sin autorizar ACQ.2 o adquisición.
+- [P3.B.ACQ.2 Delivery 1 singleton equivalence](docs/RESEARCH_P3_B_ACQ_2_SINGLETON_EQUIVALENCE.md) — adapter aislado, fixtures y recursos sintéticos; diagnóstico directo suplementario, validación formal .NET 8 pendiente, sin adquisición real.
 
 ## Phase Reports / Historical Evidence
 

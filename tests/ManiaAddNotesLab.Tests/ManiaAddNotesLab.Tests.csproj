@@ -32,6 +32,7 @@
     <Compile Include="..\..\tools\ManiaAddNotesLab.Experiments\SafetyOp466GeometryObservationRunner.cs" Link="SafetyOp466GeometryObservationRunner.cs" />
     <Compile Include="..\..\tools\ManiaAddNotesLab.Experiments\Lane0FeasibilityRunner.cs" Link="Lane0FeasibilityRunner.cs" />
     <Compile Include="..\..\tools\ManiaAddNotesLab.Experiments\P3BLnAlternativeAcquisition.cs" Link="P3BLnAlternativeAcquisition.cs" />
+    <Compile Include="..\..\tools\ManiaAddNotesLab.Experiments\P3BPairAuditAdapter.cs" Link="P3BPairAuditAdapter.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="..\..\samples\*.osu" Link="samples\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
