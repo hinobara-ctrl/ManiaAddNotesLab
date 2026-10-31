@@ -33,6 +33,8 @@
     <Compile Include="..\..\tools\ManiaAddNotesLab.Experiments\Lane0FeasibilityRunner.cs" Link="Lane0FeasibilityRunner.cs" />
     <Compile Include="..\..\tools\ManiaAddNotesLab.Experiments\P3BLnAlternativeAcquisition.cs" Link="P3BLnAlternativeAcquisition.cs" />
     <Compile Include="..\..\tools\ManiaAddNotesLab.Experiments\P3BPairAuditAdapter.cs" Link="P3BPairAuditAdapter.cs" />
+    <Compile Include="..\..\tools\ManiaAddNotesLab.Experiments\P3BAuthenticatedAcquisition.cs" Link="P3BAuthenticatedAcquisition.cs" />
+    <Compile Include="..\..\tools\ManiaAddNotesLab.Experiments\P3BStructuralBridge.cs" Link="P3BStructuralBridge.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="..\..\samples\*.osu" Link="samples\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
