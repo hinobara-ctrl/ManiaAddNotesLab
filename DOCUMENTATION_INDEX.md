@@ -22,6 +22,7 @@ Los documentos maestros describen sólo el estado actual y se actualizan en cada
 - [P3.A.0 lane/type alternatives design](docs/RESEARCH_P3_A_LANE_TYPE_ALTERNATIVES_DESIGN.md) — prerregistro preservado de alternativas exactas lane/head type; el tracker registra el resultado local no oficial P3.A.1, sin autoridad conductual.
 - [P3.B.0 LN–LN relationship alternatives design](docs/RESEARCH_P3_B_LN_RELATION_ALTERNATIVES_DESIGN.md) — prerregistro documental parent–anchor–witness, firmas joint y evidencia corregida faltante; refina P3.A/B/C/D, sin autorizar P3.B.1.
 - [P3.B.ACQ.0 acquisition preparation](docs/RESEARCH_P3_B_ACQUISITION_PREPARATION.md) — extractor interno LN–LN, validación externa .NET 8 y auditoría estática prepublicación; preparado para revisión independiente, sin adquisición C11 ni P3.B.1.
+- [P3.B.ACQ.1 authenticated acquisition design](docs/RESEARCH_P3_B_ACQ_1_AUTHENTICATED_EVIDENCE_ACQUISITION_DESIGN.md) — diseño enmendado reuse-first con Audit singleton y código histórico intacto; equivalencia/recursos pendientes, sin autorizar ACQ.2 o adquisición.
 
 ## Phase Reports / Historical Evidence
 
