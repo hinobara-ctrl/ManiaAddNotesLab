@@ -69,7 +69,7 @@ internal sealed record Panel(string Root, string Output, Entry[] Entries)
             && !scope.GetProperty("writeMaps").GetBoolean() && scope.GetProperty("draws").GetInt32() == 0
             && scope.GetProperty("editRangeClosedMs").EnumerateArray().Select(x => x.ValueKind)
                 .SequenceEqual(new[] { JsonValueKind.Null, JsonValueKind.Null })
-            && Text(scope,"strict") == "|E| == 1 && unique in G"
+            && Text(scope,"strict") == "|E| == 1 && E subset G before legal filtering"
             && Text(scope,"control") == "all legal lanes at same U event");
         int Limit(string key) => m.GetProperty("resources").GetProperty(key).GetInt32();
         Require(Limit("workers") == 1 && Limit("maxBytesPerFile") == 1048576 && Limit("maxObjects") == 1500
@@ -79,6 +79,23 @@ internal sealed record Panel(string Root, string Output, Entry[] Entries)
         Require(rows.Length == 12);
         foreach (string field in new[]{"chartId","sourceRef","chartSetId","mapperPseudonym","sha256UpperHex"})
             Require(rows.Select(r => Text(r,field)).Distinct(StringComparer.OrdinalIgnoreCase).Count() == 12);
+
+        // The private registry uses the same pseudonym namespace as the panel.
+        Require(Get("designExclusionFile") == "design-exclusions.json" && Get("submissionOrderRef").Length > 0);
+        string registry = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path))!, Get("designExclusionFile"));
+        var excludedBytes = Read(registry, checked((int)new FileInfo(registry).Length));
+        Require(Convert.ToHexString(SHA256.HashData(excludedBytes)) == Get("designExclusionManifestSha256"));
+        using var excluded = JsonDocument.Parse(excludedBytes);
+        UniqueProperties(excluded.RootElement);
+        foreach (string field in new[]{"chartId","chartSetId","mapperPseudonym","sha256UpperHex"})
+        {
+            var deny = excluded.RootElement.GetProperty(field).EnumerateArray()
+                .Select(x => x.GetString()?.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            Require(deny.Count > 0 && deny.All(x => !string.IsNullOrEmpty(x)));
+            Require(!rows.Any(r => deny.Contains(Text(r,field))));
+            if (field == "mapperPseudonym")
+                Require(!rows.Any(r => deny.Contains(Text(r,"setHostPseudonym"))));
+        }
         var entries = rows.Select(r =>
         {
             var name = Text(r,"sourceRef");

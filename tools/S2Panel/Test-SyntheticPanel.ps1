@@ -14,7 +14,12 @@ $manifest.coreSha256 = (Get-FileHash "$bin/ManiaAddNotesLab.Core.dll").Hash
 $manifest.sourceRootRef = $inputDir
 $manifest.localOutputRef = "$dir/panel.json"
 $manifest.approvalReference = 'fixtures-only'
-$manifest.designExclusionManifestSha256 = '0' * 64
+
+$manifest.submissionOrderRef = "synthetic-order"
+$registry = "$dir/design-exclusions.json"
+@{chartId=@("excluded"); chartSetId=@("old-set"); mapperPseudonym=@("prior"); sha256UpperHex=@(("A"*64))} |
+    ConvertTo-Json | Set-Content $registry -Encoding utf8NoBOM
+$manifest.designExclusionManifestSha256 = (Get-FileHash $registry).Hash
 $i = 0
 foreach ($k in 4,7,10) {
     foreach ($n in 100,299,300,600) {
@@ -36,7 +41,7 @@ foreach ($k in 4,7,10) {
         $path = Join-Path $inputDir $name
         [IO.File]::WriteAllLines($path,$lines)
         $manifest.entries += [pscustomobject]@{
-            chartId="c$i"; chartSetId="s$i"; mapperPseudonym="m$i"; sourceRef=$name
+            chartId="c$i"; chartSetId="s$i"; mapperPseudonym="m$i"; setHostPseudonym="h$i"; sourceRef=$name
             consentOrLicenseRef='synthetic'; disjointAttestation=$true
             sha256UpperHex=(Get-FileHash $path).Hash; bytes=(Get-Item $path).Length
             keys=$k; objects=$lines.Count-7; events=$n; styleDeclared='fixture'; exportVersion='test'
@@ -52,6 +57,9 @@ function Invoke-SyntheticPanel([bool] $Success, [bool] $WrongDigest = $false) {
     if (!$Success -and (Test-Path $manifest.localOutputRef)) { throw 'Partial publication' }
 }
 Invoke-SyntheticPanel $false $true
+$manifest.entries[0].setHostPseudonym = "prior"
+Invoke-SyntheticPanel $false
+$manifest.entries[0].setHostPseudonym = "h1"
 $manifest.entries[1].mapperPseudonym = 'm1'
 Invoke-SyntheticPanel $false
 $manifest.entries[1].mapperPseudonym = 'm2'
