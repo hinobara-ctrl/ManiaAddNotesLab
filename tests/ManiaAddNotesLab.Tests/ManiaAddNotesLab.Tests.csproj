@@ -35,6 +35,7 @@
     <Compile Include="..\..\tools\ManiaAddNotesLab.Experiments\P3BPairAuditAdapter.cs" Link="P3BPairAuditAdapter.cs" />
     <Compile Include="..\..\tools\ManiaAddNotesLab.Experiments\P3BAuthenticatedAcquisition.cs" Link="P3BAuthenticatedAcquisition.cs" />
     <Compile Include="..\..\tools\ManiaAddNotesLab.Experiments\P3BStructuralBridge.cs" Link="P3BStructuralBridge.cs" />
+    <Compile Include="..\..\tools\ManiaAddNotesLab.Experiments\TapHeadShadow.cs" Link="TapHeadShadow.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="..\..\samples\*.osu" Link="samples\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
