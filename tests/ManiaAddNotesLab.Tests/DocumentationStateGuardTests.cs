@@ -4,13 +4,15 @@ namespace ManiaAddNotesLab.Tests;
 
 public sealed class DocumentationStateGuardTests
 {
-    [Fact]
-    public void ConsistentLivingStateBlockPassesRegardlessOfFieldOrder()
+    [Theory]
+    [InlineData("\n")]
+    [InlineData("\r\n")]
+    public void ConsistentLivingStateBlockPassesRegardlessOfFieldOrder(string newline)
     {
-        var reordered = StateBlock()
-            .Replace("Current phase: E.1 — COMPLETE — OUTCOME B<br>\n", string.Empty)
+        var reordered = StateBlock().ReplaceLineEndings(newline)
+            .Replace("Current phase: E.1 — COMPLETE — OUTCOME B<br>" + newline, string.Empty)
             .Replace("<!-- PROJECT-STATE:END -->",
-                "Current phase: E.1 — COMPLETE — OUTCOME B<br>\n<!-- PROJECT-STATE:END -->");
+                $"Current phase: E.1 — COMPLETE — OUTCOME B<br>{newline}<!-- PROJECT-STATE:END -->");
 
         var errors = DocumentationStateGuard.ValidateStateBlock("README.md", reordered, Expected);
         Assert.True(errors.IsEmpty, string.Join(Environment.NewLine, errors));
