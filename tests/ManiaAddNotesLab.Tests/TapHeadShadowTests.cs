@@ -70,7 +70,9 @@ public sealed class TapHeadShadowTests
         string Run(Trace random) => OsuBeatmap.Write(
             new AddNotesEngine().Apply(chart,options,random).ModifiedChart,options.Chance);
         var before = Run(first);
-        _ = TapHeadShadow.Inspect(chart);
+        var safety = new TapSafety(chart);
+        foreach (var row in TapHeadShadow.Inspect(chart)) _ = safety.Review(row);
+        _ = TapPilotFixture.Draw(chart, 1, 10, 20, 30);
         Assert.Equal(before,Run(second));
         Assert.NotEmpty(first.Calls);
         Assert.Equal(first.Calls,second.Calls);
