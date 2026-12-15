@@ -1,0 +1,114 @@
+using System.Security.Cryptography;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using ManiaAddNotesLab.Core;
+
+internal sealed record Entry(string Id, string FileName, TapPanelInput.Expected Pin);
+
+internal sealed record Panel(string Root, string Output, Entry[] Entries)
+{
+    static void Require(bool condition)
+    {
+        if (!condition) throw new InvalidDataException("Manifest mismatch.");
+    }
+
+    static void UniqueProperties(JsonElement element)
+    {
+        if (element.ValueKind == JsonValueKind.Object)
+        {
+            var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var p in element.EnumerateObject())
+            {
+                Require(names.Add(p.Name));
+                UniqueProperties(p.Value);
+            }
+        }
+        if (element.ValueKind == JsonValueKind.Array)
+            foreach (var x in element.EnumerateArray()) UniqueProperties(x);
+    }
+
+    internal static byte[] Read(string path, int size)
+    {
+        Require(size is > 0 and <= 1048576 && !File.GetAttributes(path).HasFlag(FileAttributes.ReparsePoint));
+        using var file = File.OpenRead(path);
+        Require(file.Length == size);
+        var bytes = new byte[size];
+        file.ReadExactly(bytes);
+        return bytes;
+    }
+
+    // The digest must be pinned by the reviewer, independently of this program.
+    internal static Panel Load(string path, string digest)
+    {
+        var bytes = Read(path, checked((int)new FileInfo(path).Length));
+        Require(Convert.ToHexString(SHA256.HashData(bytes)) == digest);
+        using var doc = JsonDocument.Parse(bytes);
+        var m = doc.RootElement;
+        UniqueProperties(m);
+        string Text(JsonElement obj, string field) =>
+            obj.GetProperty(field).GetString()?.Trim() is {Length: > 0} value ? value : throw new InvalidDataException();
+        string Get(string key) => Text(m, key);
+        string Hash(string file) => Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(file)));
+        Require(Get("status") is "SYNTHETIC" or "APPROVED_S2"
+            && Get("identity") == TapObservation.ExperimentIdentity && Get("schema") == TapObservation.InstrumentSchemaVersion
+            && Regex.IsMatch(Get("commit"), "^[0-9a-f]{40}$")
+            && Get("assemblySha256") == Hash(typeof(Panel).Assembly.Location)
+            && Get("coreSha256") == Hash(typeof(ManiaChart).Assembly.Location)
+            && Get("runtime") == Environment.Version.ToString()
+            && Get("approvalReference").Length > 0
+            && Regex.IsMatch(Get("designExclusionManifestSha256"), "^[A-F0-9]{64}$"));
+        var cells = m.GetProperty("cells");
+        Require(Get("selection") == "consecutive independent submissions per cell, no replacement after lock"
+            && cells.GetProperty("keys").Deserialize<int[]>()!.SequenceEqual(new[]{4,7,10})
+            && JsonSerializer.Serialize(cells.GetProperty("events")) == "[[100,299],[300,600]]"
+            && cells.GetProperty("perCell").GetInt32() == 2
+            && cells.GetProperty("distinctAuthors").GetInt32() == 12
+            && cells.GetProperty("distinctSets").GetInt32() == 12);
+        var scope = m.GetProperty("scope");
+        Require(scope.GetProperty("wholeChart").GetBoolean() && scope.GetProperty("offline").GetBoolean()
+            && !scope.GetProperty("writeMaps").GetBoolean() && scope.GetProperty("draws").GetInt32() == 0
+            && scope.GetProperty("editRangeClosedMs").EnumerateArray().Select(x => x.ValueKind)
+                .SequenceEqual(new[] { JsonValueKind.Null, JsonValueKind.Null })
+            && Text(scope,"strict") == "|E| == 1 && unique in G"
+            && Text(scope,"control") == "all legal lanes at same U event");
+        int Limit(string key) => m.GetProperty("resources").GetProperty(key).GetInt32();
+        Require(Limit("workers") == 1 && Limit("maxBytesPerFile") == 1048576 && Limit("maxObjects") == 1500
+            && Limit("wallSecondsPerChart") == 120 && Limit("processTreeMiB") == 2048 && Limit("outputMiB") == 128);
+
+        var rows = m.GetProperty("entries").EnumerateArray().ToArray();
+        Require(rows.Length == 12);
+        foreach (string field in new[]{"chartId","sourceRef","chartSetId","mapperPseudonym","sha256UpperHex"})
+            Require(rows.Select(r => Text(r,field)).Distinct(StringComparer.OrdinalIgnoreCase).Count() == 12);
+        var entries = rows.Select(r =>
+        {
+            var name = Text(r,"sourceRef");
+            Require(Regex.IsMatch(name, @"^S2-[0-9]{2}\.osu$") && r.GetProperty("disjointAttestation").GetBoolean());
+            foreach (string field in new[]{"styleDeclared","exportVersion","consentOrLicenseRef"}) _ = Text(r,field);
+            int N(string field) => r.GetProperty(field).GetInt32();
+            var pin = new TapPanelInput.Expected(Text(r,"sha256UpperHex"), N("bytes"),N("keys"),N("objects"),N("events"));
+            Require(Regex.IsMatch(pin.Sha256,"^[0-9A-F]{64}$") && pin.Keys is 4 or 7 or 10
+                && pin.Bytes is > 0 and <= 1048576 && pin.Events is >= 100 and <= 600
+                && pin.Objects >= pin.Events && pin.Objects <= 1500);
+            return new Entry(Text(r,"chartId"), name, pin);
+        }).ToArray();
+        Require(entries.GroupBy(e => (e.Pin.Keys, e.Pin.Events < 300)).All(g => g.Count() == 2));
+        string Local(string field)
+        {
+            string raw = Get(field);
+            Require(Path.IsPathFullyQualified(raw) && char.IsAsciiLetter(raw[0]) && raw[1] == ':');
+            string absolute = Path.GetFullPath(raw);
+            Require(new DriveInfo(absolute[..3]).DriveType == DriveType.Fixed);
+            return Path.TrimEndingDirectorySeparator(absolute);
+        }
+        var root = Local("sourceRootRef");
+        var output = Local("localOutputRef");
+        Require(Directory.Exists(root) && Directory.Exists(Path.GetDirectoryName(output))
+            && root.Length > 3 && output.Length > 3 && Path.GetExtension(output).Equals(".json", StringComparison.OrdinalIgnoreCase)
+            && !output[2..].Contains(':') && !root[2..].Contains(':')
+            && !Path.Exists(output) && !output.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase));
+        foreach (var dir in new[] {root, Path.GetDirectoryName(output)!})
+            for (var current = new DirectoryInfo(dir); current != null; current = current.Parent)
+                Require(!current.Attributes.HasFlag(FileAttributes.ReparsePoint));
+        return new(root, output, entries);
+    }
+}

@@ -1,0 +1,35 @@
+# S2 intact tap observation
+
+Windows x64, .NET 8, PowerShell 7. Independent research executable. No map writer, audio, directory discovery, network calls or selection draws. Build from the repository root.
+
+```powershell
+dotnet build tools/S2Panel -c Release
+dotnet test tests/S2Panel.Windows.Tests -c Release
+pwsh -NoProfile -File tools/S2Panel/Test-SyntheticPanel.ps1 -Runtime 8.0.30
+```
+
+Use the exact installed .NET 8 patch for the fixture. The test retains its synthetic panel in a new temporary directory. Guard tests deliberately terminate short-lived worker trees with small job limits.
+
+## Before a real run
+
+Copy s2-request.json outside Git. Freeze consecutive independent submissions before measuring evidence. Two charts in each combination of 4K, 7K and 10K with 100–299 or 300–600 distinct head timestamps. Twelve different chart sets and authors. Record diversity, rights, design-set disjointness and the exclusion list digest separately. No replacements after locking. Record pseudonymous IDs only.
+
+Each entry needs all listed fields. Use S2-01.osu through S2-12.osu in an isolated read-only local folder. Count nonblank noncomment object rows and distinct integer third fields under [HitObjects]. Check the fourth field has tap bit 1 and no LN bit 128 or slider/spinner flags. Maximum 1500 objects and 1048576 bytes. Hash the exact files with Get-FileHash (SHA256, uppercase). Do not resave after hashing.
+
+Accepted domain includes strict UTF-8 with optional BOM, canonical unique [General], [Difficulty], [TimingPoints], [HitObjects], Mode 3, integral CircleSize equal to keys, at least one positive beat length. Decimal offsets, negative inherited lengths and consistent simultaneous points are allowed. Inherited flag when supplied must agree with sign. Zero length, conflicting positive lengths at the same offset and unreadable timing rows fail. Timing metadata unused by the experiment is outside validation. Core parses the chart. Native observation checks distinct original taps at integer times, x in [0,511], lane floor(x K / 512), combo flags permitted. A parsed LN causes scientific exclusion. Malformed inputs, mismatched pins and inconsistent geometry abort the panel.
+
+Pin the lowercase Git commit, SHA256 of S2Panel.dll and ManiaAddNotesLab.Core.dll, exact runtime, absolute fixed-drive sourceRootRef and a new absolute localOutputRef ending in .json outside the source tree. Confirm the apphost and all dependencies from that build. Keep both directories stable and under exclusive control. Verify rights, read-only permissions, independence, build provenance, budget and stop rules manually. Record approvalReference and status APPROVED_S2, freeze the UTF-8 JSON without BOM and obtain explicit investigator approval of its SHA256 before running. Status strings, commit metadata and declarations alone cannot establish authority. SYNTHETIC is reserved for generated fixtures.
+
+```powershell
+& tools/S2Panel/bin/Release/net8.0/S2Panel.exe $manifestPath $independentlyApprovedUppercaseSha256
+```
+
+The trusted child waits on stdin until Windows Job assignment before reading the manifest. One worker, 120 seconds per chart, 2 GiB committed job memory including descendants. Runtime bootstrap precedes assignment. Parent memory, process creation stalls, OS scheduling and external interference are outside the job guarantee. This is a resource bound for a trusted executable. The app requires an offline environment. It does not enforce network isolation or ACLs. Cumulative worker stdout and the single final report are each capped at 128 MiB. Diagnostics are drained separately. Failures and cancellation return nonzero without publishing. Ignore any abandoned .part file. Only a flushed, reread result moves to the new destination.
+
+## Reading the output
+
+Rows preserve original lanes, E, counts per alternative, G, intersection, strict U and cause. EarlierIdentical counts all strictly earlier occurrences of the same original tap lane set within this chart. It has no selection role. E must be a subset of G. Strict U requires exactly one alternative in E and membership in G. C would sample uniformly from G at that event, including U.
+
+CE and CU divide nonempty E and strict U counts respectively by intact queries. CD divides possible contrasts (U with more than one legal lane) by U. ExpectedDifference averages 1 − 1/|G| across U. Undefined ratios are null. EventWeighted pools counts and eligible events. Equal chart means omit only undefined terms. Report counts by chart, keymode and cell. No draws or preference estimates.
+
+A valid complete panel with any possible contrast establishes technical existence only in represented positive strata. With no U report insufficient coverage, with U but no contrast report no contrast. Incomplete panels are indeterminate. Integrity faults produce no report. No verdict authorizes generation.

@@ -1,0 +1,70 @@
+{
+  "status": "DRAFT_NO_AUTHORITY",
+  "identity": "mapper-derived.tap-intact.1",
+  "schema": "tap-observation.1",
+  "commit": null,
+  "assemblySha256": null,
+  "runtime": null,
+  "approvalReference": null,
+  "sourceRootRef": null,
+  "localOutputRef": null,
+  "designExclusionManifestSha256": null,
+  "selection": "consecutive independent submissions per cell, no replacement after lock",
+  "cells": {
+    "keys": [
+      4,
+      7,
+      10
+    ],
+    "events": [
+      [
+        100,
+        299
+      ],
+      [
+        300,
+        600
+      ]
+    ],
+    "perCell": 2,
+    "distinctAuthors": 12,
+    "distinctSets": 12
+  },
+  "scope": {
+    "wholeChart": true,
+    "editRangeClosedMs": [
+      null,
+      null
+    ],
+    "strict": "|E| == 1 && unique in G",
+    "control": "all legal lanes at same U event",
+    "draws": 0,
+    "writeMaps": false,
+    "offline": true
+  },
+  "resources": {
+    "workers": 1,
+    "maxBytesPerFile": 1048576,
+    "maxObjects": 1500,
+    "wallSecondsPerChart": 120,
+    "processTreeMiB": 2048,
+    "outputMiB": 128
+  },
+  "entryFields": [
+    "chartId",
+    "chartSetId",
+    "mapperPseudonym",
+    "sourceRef",
+    "consentOrLicenseRef",
+    "disjointAttestation",
+    "sha256UpperHex",
+    "bytes",
+    "keys",
+    "objects",
+    "events",
+    "styleDeclared",
+    "exportVersion"
+  ],
+  "entries": [],
+  "coreSha256": null
+}
