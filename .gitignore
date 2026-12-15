@@ -29,6 +29,14 @@ held-out-reconstruction.json
 ManiaAddNotesLab-results.zip
 *.log
 
+# Local credentials and non-public research inputs
+.env
+.env.*
+!.env.example
+*.pfx
+*.p12
+*.key
+
 # OS metadata
 .DS_Store
 Thumbs.db
