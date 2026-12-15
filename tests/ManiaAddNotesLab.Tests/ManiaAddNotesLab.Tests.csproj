@@ -37,6 +37,8 @@
     <Compile Include="..\..\tools\ManiaAddNotesLab.Experiments\P3BStructuralBridge.cs" Link="P3BStructuralBridge.cs" />
     <Compile Include="..\..\tools\ManiaAddNotesLab.Experiments\TapHeadShadow.cs" Link="TapHeadShadow.cs" />
     <Compile Include="..\..\tools\ManiaAddNotesLab.Experiments\TapSafety.cs" Link="TapSafety.cs" />
+    <Compile Include="..\..\tools\ManiaAddNotesLab.Experiments\TapObservation.cs" Link="TapObservation.cs" />
+    <Compile Include="..\..\tools\ManiaAddNotesLab.Experiments\TapPanelInput.cs" Link="TapPanelInput.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="..\..\samples\*.osu" Link="samples\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
