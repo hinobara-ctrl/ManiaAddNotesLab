@@ -12,7 +12,21 @@ Use the exact installed .NET 8 patch for the fixture. The test retains its synth
 
 ## Before a real run
 
-Copy s2-request.json outside Git. Freeze consecutive independent submissions before measuring evidence. Two charts in each combination of 4K, 7K and 10K with 100–299 or 300–600 distinct head timestamps. Twelve different chart sets and authors. Record diversity, rights, design-set disjointness and the exclusion list digest separately. No replacements after locking. Record pseudonymous IDs only.
+The R3 manifest retains the two length bands. The R4 template `s2-request-r4.json`
+uses `s2-tap-keymode-balanced.2`, four charts per keymode without length bands.
+The separate `s2-tap-corpus-pilot.2` design requires explicit approval of 1, 2 and 2
+charts in 4K, 7K and 10K. Update both author and set counts to five for that design.
+Both designs require independently verified distinct difficulty authors and sets.
+Both accept 100–3000 events and up to 6000 objects within the original 1 MiB file
+limit. The worker budgets are unchanged. These limits are ceilings for admission.
+Validate the proposed workloads with synthetic stress before authorizing a run.
+Both R4 designs require SHA-256 pins for the apphost, dependency manifest and runtime
+configuration in addition to the two DLLs. Freeze the inventory and order before
+measuring any outcomes. Objects per second is a structural ordering proxy.
+R4 still requires tap-only charts. A Rice-based chart that contains LN requires
+a separate research protocol.
+
+For R3, copy s2-request.json outside Git. Freeze consecutive independent submissions before measuring evidence. Two charts in each combination of 4K, 7K and 10K with 100–299 or 300–600 distinct head timestamps. Twelve different chart sets and authors. Record diversity, rights, design-set disjointness and the exclusion list digest separately. No replacements after locking. Record pseudonymous IDs only.
 
 Use submissionOrderRef to pin the source, timestamp order, cutoff, tie rule and exclusion log. mapperPseudonym identifies the difficulty author, including guest authors. Record setHostPseudonym separately. Before selection freeze design-exclusions.json next to the manifest (UTF-8 JSON, up to 1 MiB). Its four nonempty string arrays chartId, chartSetId, mapperPseudonym and sha256UpperHex must cover design material and prior research contents. Include hosts in the author exclusion array and use a consistent pseudonym namespace. The tool checks the digest and intersections. The reviewer checks completeness and aliases.
 
@@ -33,5 +47,11 @@ The trusted child waits on stdin until Windows Job assignment before reading the
 Rows preserve original lanes, E, counts per alternative, G, intersection, strict U and cause. EarlierIdentical counts all strictly earlier occurrences of the same original tap lane set within this chart. It has no selection role. E must be a subset of G. Strict U requires exactly one alternative in E and membership in G. C would sample uniformly from G at that event, including U.
 
 CE and CU divide nonempty E and strict U counts respectively by intact queries. CD divides possible contrasts (U with more than one legal lane) by U. ExpectedDifference averages 1 − 1/|G| across U. Undefined ratios are null. EventWeighted pools counts and eligible events. Equal chart means omit only undefined terms. Report counts by chart, keymode and cell. No draws or preference estimates.
+
+R4 emits keymode summaries without size cells. Assignment counts include offered,
+excluded and valid charts without U. Expected difference per assignment includes
+zero probability of intervention for valid charts without U. It is undefined when
+the group includes an exclusion. The per-event and U-conditional chart ratios keep
+their original denominators.
 
 A valid complete panel with any possible contrast establishes technical existence only in represented positive strata. With no U report insufficient coverage, with U but no contrast report no contrast. Incomplete panels are indeterminate. Integrity faults produce no report. No verdict authorizes generation.

@@ -51,15 +51,27 @@ internal static class Program
             }
             var valid = results.Where(c => c.InScope).ToArray();
             var groups = valid.GroupBy(c => (c.Keys, Small:c.Events < 300));
-            string verdict = valid.Length != 12 ? "indeterminate" :
+            string verdict = valid.Length != panel.Entries.Length ? "indeterminate" :
                 valid.All(c => c.Metrics.U == 0) ? "insufficient-coverage" :
                 valid.All(c => c.Metrics.Different == 0) ? "no-contrast" : "technical-feasibility";
-            var report = JsonSerializer.SerializeToUtf8Bytes(new {
+            var shared = new {
                 Manifest = args[1], Verdict = verdict, Offered = results.Count, Valid = valid.Length,
-                Excluded = results.Count - valid.Length, Charts = results, Overall = Summary(valid),
-                Keymodes = valid.GroupBy(c => c.Keys).Select(g => new { Keys = g.Key, Stats = Summary(g) }),
-                Cells = groups.Select(g => new {g.Key.Keys, Band = g.Key.Small ? "100-299" : "300-600", Stats = Summary(g)})
-            });
+                Excluded = results.Count - valid.Length, Charts = results, Overall = Summary(valid)
+            };
+            var report = panel.Design is null
+                ? JsonSerializer.SerializeToUtf8Bytes(new {
+                    shared.Manifest, shared.Verdict, shared.Offered, shared.Valid, shared.Excluded, shared.Charts, shared.Overall,
+                    Keymodes = valid.GroupBy(c => c.Keys).Select(g => new { Keys = g.Key, Stats = Summary(g) }),
+                    Cells = groups.Select(g => new { g.Key.Keys, Band = g.Key.Small ? "100-299" : "300-600", Stats = Summary(g) })
+                })
+                : JsonSerializer.SerializeToUtf8Bytes(new {
+                    shared.Manifest, PanelDesign = panel.Design, shared.Verdict, shared.Offered, shared.Valid,
+                    shared.Excluded, shared.Charts, shared.Overall,
+                    Assignment = Assignment(results),
+                    Keymodes = results.GroupBy(c => c.Keys).OrderBy(g => g.Key).Select(g => new {
+                        Keys = g.Key, Assignment = Assignment(g.ToArray()), Stats = Summary(g.Where(c => c.InScope))
+                    })
+                });
             if (report.Length > Budget) throw new InvalidDataException();
             stop.Token.ThrowIfCancellationRequested();
             using (var file = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
@@ -77,6 +89,19 @@ internal static class Program
             Console.Error.WriteLine($"No panel published. {ex.GetType().Name}");
             return 1;
         }
+    }
+
+    static object Assignment(IReadOnlyList<Result> charts)
+    {
+        var valid = charts.Where(c => c.InScope).Select(c => c.Metrics).ToArray();
+        return new {
+            Offered = charts.Count,
+            Excluded = charts.Count - valid.Length,
+            WithoutIntervention = valid.Count(m => m.U == 0),
+            ExpectedDifferencePerAssignment = valid.Length == charts.Count
+                ? valid.Average(m => m.ExpectedDifference ?? 0)
+                : (double?)null
+        };
     }
 
     static object Summary(IEnumerable<Result> charts)

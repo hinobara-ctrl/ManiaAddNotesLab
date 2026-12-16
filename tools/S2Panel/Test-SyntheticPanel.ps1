@@ -98,3 +98,46 @@ $panel.Charts | ForEach-Object {
     "$($_.Keys)K n=$($_.Events) peak=$($_.PeakJobBytes) ms=$($_.WallMs) U=$($_.Metrics.U) D=$($_.Metrics.Different)"
 }
 "PASS bytes=$((Get-Item $manifest.localOutputRef).Length)"
+
+$v4 = Get-Content "$PSScriptRoot/s2-request-r4.json" -Raw | ConvertFrom-Json
+foreach ($key in 'status','commit','runtime','assemblySha256','coreSha256','sourceRootRef','approvalReference','submissionOrderRef','designExclusionManifestSha256') {
+    $v4.$key = $manifest.$key
+}
+$v4.panelDesign = 's2-tap-corpus-pilot.2'
+$v4.cells.perKey = @(1,2,2)
+$v4.cells.distinctAuthors = $v4.cells.distinctSets = 5
+$v4.localOutputRef = "$dir/keymode-pilot.json"
+$v4.apphostSha256 = (Get-FileHash $exe).Hash
+$v4.depsSha256 = (Get-FileHash "$bin/S2Panel.deps.json").Hash
+$v4.runtimeConfigSha256 = (Get-FileHash "$bin/S2Panel.runtimeconfig.json").Hash
+$v4.entries = @($manifest.entries[1], $manifest.entries[4], $manifest.entries[5], $manifest.entries[8], $manifest.entries[9])
+$manifest = $v4
+$first = $manifest.entries[0]
+$firstPath = Join-Path $inputDir $first.sourceRef
+$extended = [Collections.Generic.List[string]]::new()
+$extended.AddRange([IO.File]::ReadAllLines($firstPath))
+for ($j=299; $j -lt 601; $j++) { $extended.Add("64,192,$($j*100),1,0") }
+[IO.File]::WriteAllLines($firstPath, $extended)
+$first.events = 601
+$first.objects = $extended.Count - 7
+$first.bytes = (Get-Item $firstPath).Length
+$first.sha256UpperHex = (Get-FileHash $firstPath).Hash
+$first.events = 3001
+Invoke-SyntheticPanel $false
+$first.events = 601
+$pin = $manifest.apphostSha256
+$manifest.apphostSha256 = '0'*64
+Invoke-SyntheticPanel $false
+$manifest.apphostSha256 = $pin
+$last = $manifest.entries[-1]
+$manifest.entries = $manifest.entries[0..3]
+Invoke-SyntheticPanel $false
+$manifest.entries += $last
+Invoke-SyntheticPanel $true
+$pilot = Get-Content $manifest.localOutputRef -Raw | ConvertFrom-Json
+if ($pilot.Offered -ne 5 -or $pilot.Valid -ne 5 -or $pilot.Charts[0].Events -ne 601 -or
+    $pilot.Assignment.WithoutIntervention -ne 2 -or $pilot.Verdict -ne 'technical-feasibility' -or
+    $pilot.PSObject.Properties['Cells'] -or $pilot.PanelDesign -ne 's2-tap-corpus-pilot.2') { throw 'R4 design mismatch' }
+$expected = ($pilot.Charts | ForEach-Object { $_.Metrics.ExpectedDifference ?? 0 } | Measure-Object -Average).Average
+if ([math]::Abs($pilot.Assignment.ExpectedDifferencePerAssignment-$expected) -gt 1e-12) { throw 'Assignment denominator' }
+"PASS R4 n=$($pilot.Charts[0].Events) assigned=$($pilot.Offered)"
