@@ -104,10 +104,27 @@ The report distinguishes saturation, empty evidence, singleton and competing
 evidence, with and without a restriction. It includes chart, keymode and
 confirmed-author summaries. Keep real input and output JSON private.
 
-`p5_reconstruction.py` compares uniform choice, relative multiplicity, recency
-and exact immediate prior state as separate hypotheses on tap-only holdouts.
-The held-out member is absent from the residual query. Donors are strictly
-earlier. Estimates average uniformly over ties and keep abstention and common
-coverage explicit. These controls are synthetic. Keep future independent charts
-separate from charts used to choose a selector. Run the standard-library tests
-with `python -B -m unittest discover -s tools/S2Panel -p test_p5_reconciliation.py`.
+## P5 reconstructive holdouts
+
+`p5_reconstruction.py` compares geometry-uniform, evidence-uniform, highest
+multiplicity, most recent witness, prior-context-uniform and highest
+multiplicity within prior context. A holdout removes one lane from an original
+multi-tap chord. Witnesses are strictly earlier clear events in the same chart
+with precisely the remaining lanes plus one. Prior context matches the entire
+lane state at the immediately preceding canonical event. An LN endpoint or a
+mixed event at that instant makes the context unavailable.
+
+`p5_panel.py` applies these methods to every offered lane holdout in the clear
+domain of complete Mania charts. It excludes active LN interiors and all LN
+endpoints using the original chart. Geometry at a clear target is the
+complement of the visible residual lanes. The worker requires an R7 prospective
+manifest and the S2Guard startup handshake. It verifies pinned inputs and the
+structural cohort counts before scoring. It writes aggregate metrics to stdout
+for private capture by the guard. The historical S2 protocol remains separate.
+
+Each keymode and chart has coverage, abstention, uniform tie expectations
+conditional on answering and over all offered targets, and common-coverage
+comparisons with and without evidence competition. The evaluation unit is a
+held-out lane, so chords contribute more than one trial. Keep independent
+evaluation charts separate from charts used to select a method. Run
+`python -B -m unittest discover -s tools/S2Panel -p test_p5_reconciliation.py`.
