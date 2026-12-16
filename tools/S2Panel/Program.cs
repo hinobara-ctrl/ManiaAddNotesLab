@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 internal static class Program
 {
@@ -19,6 +20,15 @@ internal static class Program
                 // Child process. No files are created here.
                 var entry = panel.Entries[int.Parse(args[2])];
                 var bytes = Panel.Read(Path.Combine(panel.Root, entry.FileName), entry.Pin.Bytes);
+                if (panel.Design == Panel.RiceBalanced)
+                {
+                    var originals = TapPanelInput.Check(bytes, entry.Pin, default);
+                    var rice = RiceBasedObservation.Observe(originals);
+                    if (rice.Population != entry.Population)
+                        throw new InvalidDataException("Rice population differs from manifest.");
+                    JsonSerializer.Serialize(Console.OpenStandardOutput(), Result.ProjectRice(rice, entry));
+                    return 0;
+                }
                 var chart = TapObservation.Measure(bytes, entry.Pin, new());
                 var summary = TapObservation.Aggregate("single", [chart]);
                 if (summary.Denominators.OfferedCharts != 1 || chart.Status == TapChartStatus.IntegrityFailure)
@@ -58,7 +68,9 @@ internal static class Program
                 Manifest = args[1], Verdict = verdict, Offered = results.Count, Valid = valid.Length,
                 Excluded = results.Count - valid.Length, Charts = results, Overall = Summary(valid)
             };
-            var report = panel.Design is null
+            byte[] report;
+            if (panel.Design != Panel.RiceBalanced)
+                report = panel.Design is null
                 ? JsonSerializer.SerializeToUtf8Bytes(new {
                     shared.Manifest, shared.Verdict, shared.Offered, shared.Valid, shared.Excluded, shared.Charts, shared.Overall,
                     Keymodes = valid.GroupBy(c => c.Keys).Select(g => new { Keys = g.Key, Stats = Summary(g) }),
@@ -72,6 +84,20 @@ internal static class Program
                         Keys = g.Key, Assignment = Assignment(g.ToArray()), Stats = Summary(g.Where(c => c.InScope))
                     })
                 });
+            else
+            {
+                var joined = results.Zip(panel.Entries, (result, entry) => (result, entry)).ToArray();
+                report = JsonSerializer.SerializeToUtf8Bytes(new {
+                    shared.Manifest, PanelDesign = panel.Design, Identity = RiceBasedObservation.Identity,
+                    shared.Verdict, shared.Offered, shared.Valid, shared.Excluded, shared.Charts,
+                    Overall = RiceSummary(results), Assignment = Assignment(results),
+                    Keymodes = results.GroupBy(c => c.Keys).OrderBy(g => g.Key).Select(g => new { Keys = g.Key, Stats = RiceSummary(g) }),
+                    Strata = joined.GroupBy(x => x.entry.Stratum).Select(g => new { Stratum = g.Key, Stats = RiceSummary(g.Select(x => x.result)) }),
+                    Authors = joined.Select(x => new { Chart = x.result.Id, x.entry.Author, x.entry.AuthorStatus, x.entry.Stratum }),
+                    ConfirmedAuthors = EqualAuthor(joined.Where(x => x.entry.AuthorStatus == "confirmed")),
+                    DeclaredCreatorSensitivity = EqualAuthor(joined.Where(x => x.entry.AuthorStatus != "unknown"))
+                });
+            }
             if (report.Length > Budget) throw new InvalidDataException();
             stop.Token.ThrowIfCancellationRequested();
             using (var file = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
@@ -119,10 +145,44 @@ internal static class Program
             EqualEligibleChartDifference = rows.Average(c => c.Metrics.ExpectedDifference)
         };
     }
+
+    static object RiceSummary(IEnumerable<Result> charts)
+    {
+        var list = charts.ToArray();
+        int riceEvents = list.Sum(c => c.Population!.RiceEvents);
+        var metrics = Stats.From(list.SelectMany(c => c.Rows).ToArray());
+        return new {
+            DomainSummary = Summary(list), RiceEvents = riceEvents,
+            Domain = metrics.Queries,
+            Interior = list.Sum(c => c.Population!.Interior),
+            Endpoint = list.Sum(c => c.Population!.Endpoint),
+            LnOnly = list.Sum(c => c.Population!.LnOnly),
+            LongNotes = list.Sum(c => c.Population!.LongNotes),
+            CEGlobal = riceEvents == 0 ? (double?)null : (double)metrics.Evidence / riceEvents,
+            CUGlobal = riceEvents == 0 ? (double?)null : (double)metrics.U / riceEvents,
+            EqualChartCEGlobal = list.Average(c => c.CEGlobal), EqualChartCUGlobal = list.Average(c => c.CUGlobal)
+        };
+    }
+
+    static object EqualAuthor(IEnumerable<(Result result, Entry entry)> charts)
+    {
+        var groups = charts.GroupBy(x => x.entry.Author, StringComparer.OrdinalIgnoreCase).ToArray();
+        double? Mean(Func<Result, double?> metric) =>
+            groups.Select(g => g.Average(x => metric(x.result))).Average();
+        return new {
+            Authors = groups.Length, Charts = groups.Sum(g => g.Count()),
+            CE = Mean(r => r.Metrics.CE), CU = Mean(r => r.Metrics.CU),
+            CEGlobal = Mean(r => r.CEGlobal), CUGlobal = Mean(r => r.CUGlobal),
+            CD = Mean(r => r.Metrics.CD),
+            DifferencePerAssignment = Mean(r => r.Metrics.ExpectedDifference ?? 0)
+        };
+    }
 }
 
 internal record Event(int Time, int[] Lanes, int[] Evidence, int[] WitnessCounts, int[] Legal,
-    int[] Intersection, int? U, string Cause, int EarlierIdentical);
+    int[] Intersection, int? U, string Cause, int EarlierIdentical,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int[]? OriginalIds = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int[]? LatestWitnessTimes = null);
 
 internal record Stats(int Queries, int Evidence, int U, int Different, int Forced, int Witnesses,
     double? CE, double? CU, double? CD, double? ExpectedDifference)
@@ -140,9 +200,20 @@ internal record Stats(int Queries, int Evidence, int U, int Different, int Force
 }
 
 internal record Result(string Id, string Sha, string Fingerprint, int Keys, int Objects, int Events,
-    bool InScope, string[] Exclusions, Event[] Rows, long WallMs, ulong PeakJobBytes = 0)
+    bool InScope, string[] Exclusions, Event[] Rows, long WallMs, ulong PeakJobBytes = 0,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] RicePopulation? Population = null)
 {
     public Stats Metrics => Stats.From(Rows);
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? CEGlobal => Population?.RiceEvents > 0 ? (double)Metrics.Evidence / Population.RiceEvents : null;
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? CUGlobal => Population?.RiceEvents > 0 ? (double)Metrics.U / Population.RiceEvents : null;
+
+    public static Result ProjectRice(RiceObservation rice, Entry entry) =>
+        new("", entry.Pin.Sha256, rice.Fingerprint, entry.Pin.Keys, entry.Pin.Objects, entry.Pin.Events,
+            true, [], rice.Rows.Select(r => new Event(r.Time, r.Lanes, r.Evidence, r.WitnessCounts,
+                r.Legal, r.Intersection, r.U, r.Cause.ToString(), r.EarlierIdentical, r.OriginalIds,
+                r.LatestWitnessTimes)).ToArray(), 0, Population: rice.Population);
 
     public static Result Project(TapChartObservationReport chart)
     {
@@ -170,9 +241,10 @@ internal record Result(string Id, string Sha, string Fingerprint, int Keys, int 
     public void Validate(Entry entry)
     {
         if (Sha != entry.Pin.Sha256 || Keys != entry.Pin.Keys || Objects != entry.Pin.Objects
-            || Events != entry.Pin.Events || Rows.Length != (InScope ? Events : 0)
+            || Events != entry.Pin.Events || Population != entry.Population
+            || Rows.Length != (InScope ? Population?.Domain ?? Events : 0)
             || string.IsNullOrEmpty(Fingerprint) || InScope != (Exclusions.Length == 0)
-            || (InScope && Rows.Sum(r => r.Lanes.Length) != Objects)
+            || (InScope && Population is null && Rows.Sum(r => r.Lanes.Length) != Objects)
             || !Rows.Select(r => r.Time).SequenceEqual(Rows.Select(r => r.Time).Distinct().Order()))
             throw new InvalidDataException();
         foreach (var r in Rows)
@@ -181,5 +253,27 @@ internal record Result(string Id, string Sha, string Fingerprint, int Keys, int 
                 || r.WitnessCounts.Length != r.Evidence.Length || r.WitnessCounts.Any(n => n <= 0)
                 || r.U != TapSafety.Strict(r.Evidence.ToHashSet(), r.Legal))
                 throw new InvalidDataException();
+        if (Population is not null)
+        {
+            var ids = new HashSet<int>();
+            var originalByTime = Rows.ToDictionary(r => r.Time);
+            foreach (var r in Rows)
+            {
+                if (r.OriginalIds is null || r.OriginalIds.Length != r.Lanes.Length
+                    || r.OriginalIds.Any(id => id < 0 || id >= Objects || !ids.Add(id))
+                    || r.LatestWitnessTimes is null || r.LatestWitnessTimes.Length != r.Evidence.Length
+                    || r.LatestWitnessTimes.Any(time => time >= r.Time)
+                    || !r.Evidence.All(r.Legal.Contains))
+                    throw new InvalidDataException("Invalid Rice trace.");
+                for (int i = 0; i < r.Evidence.Length; i++)
+                {
+                    int completion = r.Evidence[i];
+                    if (!originalByTime.TryGetValue(r.LatestWitnessTimes[i], out var donor)
+                        || donor.Lanes.Length != r.Lanes.Length + 1 || !donor.Lanes.Contains(completion)
+                        || !donor.Lanes.Where(l => l != completion).SequenceEqual(r.Lanes))
+                        throw new InvalidDataException("Latest witness does not complete the intact chord.");
+                }
+            }
+        }
     }
 }

@@ -7,10 +7,14 @@
     <UseAppHost>true</UseAppHost>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="S2Panel.Windows.Tests" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="../../src/ManiaAddNotesLab.Core/ManiaAddNotesLab.Core.csproj" />
     <Compile Include="../ManiaAddNotesLab.Experiments/TapHeadShadow.cs" />
     <Compile Include="../ManiaAddNotesLab.Experiments/TapPanelInput.cs" />
     <Compile Include="../ManiaAddNotesLab.Experiments/TapSafety.cs" />
     <Compile Include="../ManiaAddNotesLab.Experiments/TapObservation.cs" />
+    <Compile Include="../ManiaAddNotesLab.Experiments/RiceBasedObservation.cs" />
   </ItemGroup>
 </Project>

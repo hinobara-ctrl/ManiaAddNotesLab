@@ -15,4 +15,6 @@
     </PackageReference>
   </ItemGroup>
   <ItemGroup>
-<Compile Include="../../tools/S2Panel/S2Guard.cs" /></ItemGroup></Project>
+    <ProjectReference Include="../../tools/S2Panel/S2Panel.csproj" />
+  </ItemGroup>
+</Project>

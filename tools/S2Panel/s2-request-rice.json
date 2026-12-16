@@ -1,0 +1,76 @@
+{
+  "status": "DRAFT_NO_AUTHORITY",
+  "identity": "mapper-derived.rice-intact-clear.1",
+  "schema": "rice-observation.1",
+  "commit": null,
+  "assemblySha256": null,
+  "runtime": null,
+  "approvalReference": null,
+  "sourceRootRef": null,
+  "localOutputRef": null,
+  "designExclusionManifestSha256": null,
+  "designExclusionFile": "design-exclusions.json",
+  "submissionOrderRef": null,
+  "selection": "one chart per set, descending objects per second, max chord, object count, ordinal SHA; no replacement after lock",
+  "cells": {
+    "keys": [
+      4,
+      7,
+      10
+    ],
+    "distinctSets": 12,
+    "perKey": [
+      4,
+      4,
+      4
+    ],
+    "authorDesign": "descriptive author clusters"
+  },
+  "scope": {
+    "wholeChart": true,
+    "editRangeClosedMs": [
+      null,
+      null
+    ],
+    "strict": "|E| == 1 and the lane is in G",
+    "control": "all legal lanes at same U event",
+    "draws": 0,
+    "writeMaps": false,
+    "offline": true
+  },
+  "resources": {
+    "workers": 1,
+    "maxBytesPerFile": 1048576,
+    "maxObjects": 8500,
+    "wallSecondsPerChart": 120,
+    "processTreeMiB": 2048,
+    "outputMiB": 128,
+    "maxEvents": 5500
+  },
+  "entryFields": [
+    "chartId",
+    "chartSetId",
+    "mapperPseudonym",
+    "setHostPseudonym",
+    "sourceRef",
+    "consentOrLicenseRef",
+    "disjointAttestation",
+    "sha256UpperHex",
+    "bytes",
+    "keys",
+    "objects",
+    "events",
+    "styleDeclared",
+    "exportVersion",
+    "authorStatus",
+    "stratum",
+    "population"
+  ],
+  "entries": [],
+  "coreSha256": null,
+  "panelDesign": "s2-rice-clear-keymode-balanced.1",
+  "apphostSha256": null,
+  "depsSha256": null,
+  "runtimeConfigSha256": null,
+  "protocolSha256": null
+}

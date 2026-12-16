@@ -55,3 +55,36 @@ the group includes an exclusion. The per-event and U-conditional chart ratios ke
 their original denominators.
 
 A valid complete panel with any possible contrast establishes technical existence only in represented positive strata. With no U report insufficient coverage, with U but no contrast report no contrast. Incomplete panels are indeterminate. Integrity faults produce no report. No verdict authorizes generation.
+
+## R5 complete Rice-based charts
+
+`s2-request-rice.json` uses `s2-rice-clear-keymode-balanced.1` with policy
+`mapper-derived.rice-intact-clear.1`. The apphost and worker supervisor are shared
+with R3 and R4. The panel has four charts per keymode. Admission caps are 5,500 head
+instants and 8,500 objects per chart. The file cap and worker resources stay the same.
+
+Targets and earlier donors are original tap events when no LN is active and the
+timestamp is free of LN heads and releases. Geometry uses the complete chart.
+The prefix index counts exact chords with one additional lane. In this domain the
+geometry must equal the complement of the occupied tap lanes and contain all
+candidate lanes. Notes and their original ordinal IDs stay in the chart. Per-row
+`OriginalIds` point to those ordinals. Each count can be reconstructed from
+earlier in-domain rows with the target lanes plus the completion lane.
+`LatestWitnessTimes` give one explicitly validated donor per alternative.
+
+Pin `rice-protocol.md` next to the manifest and the `population` object for each
+chart. It holds `RiceEvents`, `Domain`, `Interior`, `Endpoint`, `LnOnly` and
+`LongNotes`. Head counts include LN heads. `LnOnly` counts unique LN head or
+release instants without taps. The parent report adds domain and global CE/CU,
+assignment, author and independence-stratum summaries. Unknown authors are
+outside author aggregation. Use a shared pseudonym across a mapper's charts.
+A partial exclusion registry with coverage `historical exact bytes only`
+supports descriptive analysis in `exploratory` or `unresolved` strata.
+An `independent` stratum needs confirmed authorship and a reviewed design registry.
+Arrange offline execution and verify ownership of the directories.
+
+`REVIEW_READY` is a review state of the prepared bytes. Obtain the investigator's
+approval of the exact manifest SHA before supplying that SHA at the command line.
+Unit tests exercise tap-only equivalence, joint witnesses, causal prefixes, original
+identity, head/release and hybrid roundtrip. The Windows end-to-end fixture is
+`pwsh -NoProfile -File tools/S2Panel/Test-SyntheticRicePanel.ps1 -Runtime 8.0.30`.
