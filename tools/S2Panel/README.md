@@ -88,3 +88,26 @@ approval of the exact manifest SHA before supplying that SHA at the command line
 Unit tests exercise tap-only equivalence, joint witnesses, causal prefixes, original
 identity, head/release and hybrid roundtrip. The Windows end-to-end fixture is
 `pwsh -NoProfile -File tools/S2Panel/Test-SyntheticRicePanel.ps1 -Runtime 8.0.30`.
+
+## Audit of a closed Rice report
+
+`python analyze_closed_rice.py report.json execution-status.json private-analysis.json`
+verifies the closed digest and reconstructs each strict-prefix witness count from
+complete event states. It indexes donor timestamps independently of the live
+prefix accumulator. It also checks the latest witness, legal lanes within this
+clear-event domain, recurrence, strict U, abstentions and totals.
+
+For nonempty evidence within the legal lanes, `TV = 1 - |E| / |G|` is the total
+variation distance between an evidence-uniform and a geometry-uniform draw at
+the fixed event. A differing realized draw can occur even at zero TV.
+The report distinguishes saturation, empty evidence, singleton and competing
+evidence, with and without a restriction. It includes chart, keymode and
+confirmed-author summaries. Keep real input and output JSON private.
+
+`p5_reconstruction.py` compares uniform choice, relative multiplicity, recency
+and exact immediate prior state as separate hypotheses on tap-only holdouts.
+The held-out member is absent from the residual query. Donors are strictly
+earlier. Estimates average uniformly over ties and keep abstention and common
+coverage explicit. These controls are synthetic. Keep future independent charts
+separate from charts used to choose a selector. Run the standard-library tests
+with `python -B -m unittest discover -s tools/S2Panel -p test_p5_reconciliation.py`.
