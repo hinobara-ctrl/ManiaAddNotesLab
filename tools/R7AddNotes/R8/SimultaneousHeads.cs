@@ -151,6 +151,7 @@ internal sealed class HeadGroupIndex
                 if (p.Evidence.Membership != MembershipState.UnresolvableExactIdentity)
                     yield return new(p.Shape, new($"r8.head-group.{representation}.{scope}".ToLowerInvariant(), fingerprint,
                         Relation.LnHeadGroup, Support.StructuralJoint, $"head:{head}", null, p.Evidence.JointWitnessIds,
-                        ExplicitNoAddition: p.Evidence.NoAdditionObservations > 0, p.Evidence.Membership, p.Evidence.Competition, scope));
+                        ExplicitNoAddition: p.Evidence.NoAdditionObservations > 0, p.Evidence.Membership, p.Evidence.Competition, scope,
+                        NoneMultiplicity: p.Evidence.NoAdditionObservations, Multiplicity: p.Evidence.Multiplicity));
     }
 }

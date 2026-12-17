@@ -18,7 +18,13 @@ internal readonly record struct Shape(int Lane, int Head, int? Release)
 internal sealed record Citation(string Contract, string ChartFingerprint, Relation Family, Support Support,
     string Anchor, string? Parent, ImmutableArray<string> Witnesses, bool ExplicitNoAddition = false,
     MembershipState Membership = MembershipState.NotEvaluated, int AlternativeCount = 0,
-    R8Scope Scope = R8Scope.Unspecified);
+    R8Scope Scope = R8Scope.Unspecified,
+    // R9: NONE multiplicity of the same exposure (-1 = the contract does not evaluate NONE) and the
+    // number of donor observations behind this citation (0 = use the witness count).
+    int NoneMultiplicity = -1, int Multiplicity = 0)
+{
+    internal int Observations => Multiplicity > 0 ? Multiplicity : Witnesses.IsDefault ? 0 : Witnesses.Length;
+}
 internal sealed record QueryCandidate(Shape Shape, Citation Citation);
 
 internal sealed record Candidate(string ChartFingerprint, Shape Shape, Relation Family,

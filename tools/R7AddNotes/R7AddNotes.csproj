@@ -12,6 +12,7 @@
     <Compile Include="../ManiaAddNotesLab.Experiments/TapSafety.cs" />
     <Compile Include="../ManiaAddNotesLab.Experiments/TapObservation.cs" />
     <Compile Include="../ManiaAddNotesLab.Experiments/RiceBasedObservation.cs" />
+    <Compile Include="../../tests/P3C.Synthetic/P3CObservation.cs" Link="R9/P3CObservation.cs" />
     <InternalsVisibleTo Include="R7AddNotes.Tests" />
   </ItemGroup>
 </Project>

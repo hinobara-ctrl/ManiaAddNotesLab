@@ -247,13 +247,29 @@ internal sealed class InteriorRelationIndex
             rep == InteriorRepresentation.CausalCompleted ? R8Scope.Causal : R8Scope.RetrospectiveChartLocal, states);
     }
 
+    // R9 selection study: the same hidden set and observation as Reconstruct, exposing the donors per result.
+    internal (ISet<string> Hidden, AnchorKind Kind, Dictionary<string, List<InteriorOccurrence>> Results, string Answer) Holdout(
+        InteriorOccurrence o, InteriorRepresentation rep)
+    {
+        // The causal R9 holdout cannot infer an identity mask from the hidden LN's future release.
+        var hidden = rep == InteriorRepresentation.CausalCompleted
+            ? new HashSet<string>(StringComparer.Ordinal) { o.Witness.Id }
+            : DependentIdentities(o.Witness);
+        if (rep != InteriorRepresentation.CausalCompleted)
+            hidden.UnionWith(DependentIdentities(o.Parent).Where(id => id != o.Parent.Id));
+        var kind = KindAt(o.AnchorMs, o.Parent, hidden);
+        var results = kind == AnchorKind.None ? new Dictionary<string, List<InteriorOccurrence>>(StringComparer.Ordinal)
+            : Observed(rep, o.Parent, o.AnchorMs, kind, hidden, false).Results;
+        return (hidden, kind, results, R(rep, o.DurationBeats, o.EndOffsetBeats, o.LaneDelta));
+    }
+
     internal IEnumerable<QueryCandidate> Candidates(string fingerprint, InteriorRepresentation rep, bool allowSameParent = false)
     {
         foreach (var p in Propose(rep, allowSameParent))
             if (p.Evidence.Membership != MembershipState.UnresolvableExactIdentity)
                 yield return new(p.Shape, new($"r8.interior.{rep}".ToLowerInvariant(), fingerprint, Relation.LnLn,
                     Support.ContextualJoint, $"anchor:{p.AnchorMs}", p.Parent.Id, p.Evidence.JointWitnessIds,
-                    false, p.Evidence.Membership, p.Evidence.Competition, p.Evidence.Scope));
+                    false, p.Evidence.Membership, p.Evidence.Competition, p.Evidence.Scope, Multiplicity: p.Evidence.Multiplicity));
     }
 
     private static int LowerBound(MsObject[] sorted, int start)

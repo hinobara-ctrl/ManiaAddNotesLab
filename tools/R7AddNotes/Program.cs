@@ -38,6 +38,19 @@ internal static class Program
                 Emit(new { identity = R8Run.Identity, stress = R8Run.Observe("r8-stress", "synthetic", R8Run.Stress(keys, perLane, 20261217)) });
                 return 0;
             }
+            if (args.Length == 1 && args[0] == "--r9-fixture")
+            {
+                Emit(new { identity = R9Run.Identity, charts = R9Fixtures.All().Select(f => R9Run.Observe(f.Id, "synthetic", f.Chart)).ToArray() });
+                return 0;
+            }
+            if (args.Length == 3 && args[0] == "--r9-stress" && int.TryParse(args[1], out int k9)
+                && int.TryParse(args[2], out int n9) && k9 is >= 1 and <= 18 && n9 is >= 1 and <= 5000)
+            {
+                Emit(new { identity = R9Run.Identity, stress = R9Run.Observe("r9-stress", "synthetic", R8Run.Stress(k9, n9, 20261217)) });
+                return 0;
+            }
+            if (args.Length == 2 && args[0] == "--r9-manifest")
+                return R9Manifest.Run(args[1], Emit);
             bool r8 = args.Length == 2 && args[0] == "--r8-manifest";
 
             // Local experiment admission is the prospectively frozen R7 supervisor.
