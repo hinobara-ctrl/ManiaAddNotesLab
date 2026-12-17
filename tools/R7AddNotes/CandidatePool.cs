@@ -3,7 +3,7 @@ using ManiaAddNotesLab.Core;
 
 namespace ManiaAddNotesLab.R7;
 
-internal enum Relation { RiceRice, RiceLn, LnLn, LnClockOnly, UnscopedLn }
+internal enum Relation { RiceRice, RiceLn, LnLn, LnClockOnly, UnscopedLn, LnHeadGroup }
 internal enum Support { ContextualJoint, StructuralJoint, MarginalOnly, Absent, Contradiction, OutsideDomain }
 
 internal readonly record struct Shape(int Lane, int Head, int? Release)
@@ -16,7 +16,9 @@ internal readonly record struct Shape(int Lane, int Head, int? Release)
 // The query adapter owns its evidence contract. The pool binds each assertion to the chart.
 // Original donor references are chart-local; a transfer keeps its original donor and anchor.
 internal sealed record Citation(string Contract, string ChartFingerprint, Relation Family, Support Support,
-    string Anchor, string? Parent, ImmutableArray<string> Witnesses, bool ExplicitNoAddition = false);
+    string Anchor, string? Parent, ImmutableArray<string> Witnesses, bool ExplicitNoAddition = false,
+    MembershipState Membership = MembershipState.NotEvaluated, int AlternativeCount = 0,
+    R8Scope Scope = R8Scope.Unspecified);
 internal sealed record QueryCandidate(Shape Shape, Citation Citation);
 
 internal sealed record Candidate(string ChartFingerprint, Shape Shape, Relation Family,
@@ -34,16 +36,24 @@ internal sealed class CandidatePool
     internal string Fingerprint { get; }
     internal ImmutableArray<Candidate> Candidates { get; }
     internal int GeometricRejections { get; }
+    internal int OriginalZeroGapContacts { get; }
+    internal bool RequiresPositiveReleaseGap { get; }
+    internal ImmutableArray<(Shape Shape, Relation Family, ImmutableArray<Citation> Citations)> Rejected { get; }
     internal int KeyCount { get; }
     internal int OriginalCount => Originals.Length;
     internal ImmutableArray<TimedManiaObject> Originals { get; }
     internal CanonicalPlayableGeometry Playable { get; }
     internal decimal DurationBeats { get; }
+    internal BeatTimeline Timeline { get; }
+    internal OriginalChartAnalysis Analysis { get; }
+    internal ManiaChart Chart { get; }
     internal int DurationMilliseconds { get; }
     private readonly LaneGeometryIndex originalGeometry;
 
-    internal CandidatePool(ManiaChart chart, Func<string, IEnumerable<QueryCandidate>> query)
+    internal CandidatePool(ManiaChart chart, Func<string, IEnumerable<QueryCandidate>> query,
+        bool requirePositiveReleaseGap = false)
     {
+        RequiresPositiveReleaseGap = requirePositiveReleaseGap;
         if (chart.KeyCount is < 1 or > 18 || chart.AddedObjects.Count != 0 || chart.ArticulationReplacements.Count != 0
             || chart.TimingPoints.Count == 0 || chart.OriginalObjects.Count == 0
             || chart.OriginalObjects.Any(o => o.IsSynthetic || o.Origin != AddedObjectOrigin.None
@@ -70,6 +80,9 @@ internal sealed class CandidatePool
                     || (previous.EndBeat == next.StartBeat && previous.Object.Type == ManiaObjectType.LongNote
                         && next.Object.Type == ManiaObjectType.Tap))
                     throw new InvalidDataException("Original lane overlap or tap at an LN release.");
+                // Original LN->LN contacts are kept untouched as evidence and reported.
+                if (previous.EndBeat == next.StartBeat)
+                    OriginalZeroGapContacts++;
             }
         }
 
@@ -139,16 +152,23 @@ internal sealed class CandidatePool
         }
 
         var legal = ImmutableArray.CreateBuilder<Candidate>();
+        var rejected = ImmutableArray.CreateBuilder<(Shape, Relation, ImmutableArray<Citation>)>();
         foreach (var entry in shapes.OrderBy(x => x.Key.Head).ThenBy(x => x.Key.Lane).ThenBy(x => x.Key.Release))
         {
             var shape = entry.Key;
             var beat = Playable.Beat(shape.Head);
             var endBeat = Playable.Beat(shape.Release ?? shape.Head);
+            var family = shape.Release.HasValue
+                ? (hasInteriorParent[shape.Head] ? Relation.LnLn : Relation.UnscopedLn)
+                : !tapHeads.Contains(shape.Head) ? Relation.LnClockOnly
+                : phaseByHead[shape.Head] ? Relation.RiceLn : Relation.RiceRice;
             if (timeline.ToTimeMilliseconds(beat) != shape.Head
                 || timeline.ToTimeMilliseconds(endBeat) != (shape.Release ?? shape.Head)
-                || !IsLegal(originalGeometry, shape, beat, endBeat))
+                || (shape.Release is int r && r <= shape.Head)
+                || !IsLegal(originalGeometry, shape, beat, endBeat, RequiresPositiveReleaseGap))
             {
                 GeometricRejections++;
+                rejected.Add((shape, family, entry.Value.ToImmutableArray()));
                 continue;
             }
             var before = originalGeometry.InspectTapLane(shape.Lane, beat).Previous;
@@ -158,31 +178,44 @@ internal sealed class CandidatePool
             decimal? nearest = left is null ? right : right is null ? left : Math.Min(left.Value, right.Value);
             decimal? rank = nearest is not null && originalGaps.Length != 0
                 ? (decimal)UpperBound(originalGaps, nearest.Value) / originalGaps.Length : null;
-            var family = shape.Release.HasValue
-                ? (hasInteriorParent[shape.Head] ? Relation.LnLn : Relation.UnscopedLn)
-                : !tapHeads.Contains(shape.Head) ? Relation.LnClockOnly
-                : phaseByHead[shape.Head] ? Relation.RiceLn : Relation.RiceRice;
-            if (entry.Value.Any(c => c.Family != family))
+            // R8: a head-group query owns its own LN contract and does not need an interior parent.
+            if (entry.Value.Any(c => c.Family != family
+                    && !(shape.Release.HasValue && c.Family == Relation.LnHeadGroup)))
                 throw new InvalidDataException("Evidence attested for a different relation family.");
             legal.Add(new(Fingerprint, shape, family, adjacentClock.Contains(shape), entry.Value.ToImmutableArray(),
                 nearest, rank, endBeat - beat, heads.GetValueOrDefault(shape.Head)));
         }
         Candidates = legal.ToImmutable();
+        Rejected = rejected.ToImmutable();
+        Timeline = timeline;
+        Analysis = analysis;
+        Chart = chart;
     }
 
     internal LaneGeometryIndex NewGeometry(IEnumerable<TimedManiaObject> additions) =>
         new(KeyCount, Originals.Concat(additions).ToArray());
 
-    internal static bool IsLegal(LaneGeometryIndex geometry, Shape shape, decimal beat, decimal endBeat)
+    internal static bool IsLegal(LaneGeometryIndex geometry, Shape shape, decimal beat, decimal endBeat, bool requirePositiveReleaseGap)
     {
+        // Tap legality already demands previous.End < beat (strictly after an LN release)
+        // and no same-lane object at the same head.
         if (shape.Release is null)
             return geometry.InspectTapLane(shape.Lane, beat).IsLegal;
         if (!geometry.InspectLnLane(shape.Lane, beat, endBeat).IsLegal)
             return false;
-        // The LN predicate permits touching. An LN/LN retrigger is legal at gap zero,
-        // but a tap on the same lane at that release is illegal in either insertion order.
         var next = geometry.InspectTapLane(shape.Lane, endBeat).Next;
-        return next?.Object.Type != ManiaObjectType.Tap || next.StartBeat != endBeat;
+        if (!requirePositiveReleaseGap)
+            return next?.Object.Type != ManiaObjectType.Tap || next.StartBeat != endBeat;
+
+        // R8: the core LN predicate permits touching. The new engine never generates a
+        // same-lane transition after an LN without a strictly positive gap, in either
+        // insertion order: no head at a preceding LN release, and no object of any type
+        // at the new release. Beats are projected from integer milliseconds, so equality
+        // here is equality of materialized times (MaterializedLanes re-checks in ms).
+        var previous = geometry.InspectTapLane(shape.Lane, beat).Previous;
+        if (previous is not null && previous.Object.Type == ManiaObjectType.LongNote && previous.EndBeat == beat)
+            return false;
+        return next is null || next.StartBeat != endBeat;
     }
 
     private static int UpperBound(decimal[] sorted, decimal value)

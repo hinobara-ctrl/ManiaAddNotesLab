@@ -74,7 +74,7 @@ internal sealed class CompositionState
             throw new ArgumentException("Candidate does not belong to this original universe.", nameof(candidate));
         var obj = candidate.Shape.ToObject(sequence);
         item = pool.Playable.Project(new(obj, 0, 0));
-        return CandidatePool.IsLegal(current, candidate.Shape, item.StartBeat, item.EndBeat);
+        return CandidatePool.IsLegal(current, candidate.Shape, item.StartBeat, item.EndBeat, pool.RequiresPositiveReleaseGap);
     }
 }
 

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -25,24 +26,64 @@ internal static class Program
                 Emit(Observe("public-fixture", "synthetic", Fixture()));
                 return 0;
             }
+            if (args.Length == 1 && args[0] == "--r8-fixture")
+            {
+                Emit(new { identity = R8Run.Identity, charts = new[] { R8Run.Observe("r8-synthetic-fixture", "synthetic", R8Run.Fixture()) } });
+                return 0;
+            }
+            if (args.Length == 3 && args[0] == "--r8-stress" && int.TryParse(args[1], out int keys)
+                && int.TryParse(args[2], out int perLane) && keys is >= 1 and <= 18 && perLane is >= 1 and <= 5000)
+            {
+                // Resource budget only: synthetic chart, aggregate output.
+                Emit(new { identity = R8Run.Identity, stress = R8Run.Observe("r8-stress", "synthetic", R8Run.Stress(keys, perLane, 20261217)) });
+                return 0;
+            }
+            bool r8 = args.Length == 2 && args[0] == "--r8-manifest";
 
             // Local experiment admission is the prospectively frozen R7 supervisor.
             // This process independently verifies the bounded bytes it parses.
-            if (args.Length != 2 || args[0] != "--manifest"
+            if (args.Length != 2 || (args[0] != "--manifest" && !r8)
                 || Environment.GetEnvironmentVariable("R7_EXPERIMENT_MANIFEST") is not string approved
                 || Path.GetFullPath(args[1]) != Path.GetFullPath(approved))
                 throw new InvalidDataException("Use --fixture, or a manifest issued by the local experiment supervisor.");
+            // R8 is a new contract: the R7 approval does not cover it. It additionally needs its own
+            // approval variable for the same exact manifest, and the manifest must name this contract.
+            if (r8 && (Environment.GetEnvironmentVariable("R8_EXPERIMENT_MANIFEST") is not string approvedR8
+                    || Path.GetFullPath(approvedR8) != Path.GetFullPath(approved)))
+                throw new InvalidDataException("R8 observation needs its own approval of this exact manifest.");
             if (Console.OpenStandardInput().ReadByte() != 1)
                 throw new InvalidDataException("Worker did not receive supervisor handshake.");
             using var input = File.OpenRead(approved);
             if (input.Length is < 1 or > MaxMapBytes)
                 throw new InvalidDataException("Invalid manifest size.");
+            if (r8)
+            {
+                var approvedDigest = Environment.GetEnvironmentVariable("R8_APPROVED_MANIFEST_SHA256");
+                if (approvedDigest is null || !string.Equals(Convert.ToHexString(SHA256.HashData(input)), approvedDigest, StringComparison.Ordinal))
+                    throw new InvalidDataException("R8 manifest differs from the approved SHA-256.");
+                input.Position = 0;
+            }
             using var manifest = JsonDocument.Parse(input);
+            bool hasContract = manifest.RootElement.TryGetProperty("Contract", out var contract);
+            if (r8 ? !hasContract || contract.GetString() != R8Run.Identity : hasContract)
+                throw new InvalidDataException("Manifest does not match the requested observation contract.");
+            var charts = manifest.RootElement.GetProperty("Charts");
+            if (charts.GetArrayLength() != 12)
+                throw new InvalidDataException("Expected twelve prospectively pinned charts.");
+
+            int chartIndex = -1;
+            if (r8 && Environment.GetEnvironmentVariable("R8_CHART_INDEX") is string requestedIndex
+                && (!int.TryParse(requestedIndex, out chartIndex) || chartIndex < 0 || chartIndex >= charts.GetArrayLength()))
+                throw new InvalidDataException("R8 supervisor selected an invalid chart.");
+
             var rows = new List<object>();
-            foreach (var pin in manifest.RootElement.GetProperty("Charts").EnumerateArray())
+            var selectedCharts = chartIndex < 0 ? charts.EnumerateArray().ToArray() : [charts[chartIndex]];
+            foreach (var pin in selectedCharts)
             {
                 string id = pin.GetProperty("Id").GetString()!;
                 string role = pin.GetProperty("Role").GetString()!;
+                if (r8 && (!Opaque(id) || !Opaque(role)))
+                    throw new InvalidDataException("R8 labels must be opaque.");
                 var filePin = pin.GetProperty("File");
                 string path = filePin.GetProperty("Path").GetString()!;
                 var expected = new TapPanelInput.Expected(filePin.GetProperty("Sha256").GetString()!,
@@ -56,11 +97,9 @@ internal static class Program
                 byte[] body = new byte[expected.Bytes];
                 file.ReadExactly(body);
                 var chart = TapPanelInput.Check(body, expected, default);
-                rows.Add(Observe(id, role, chart));
+                rows.Add(r8 ? R8Run.Observe(id, role, chart) : Observe(id, role, chart));
             }
-            if (rows.Count != 12)
-                throw new InvalidDataException("Expected twelve prospectively pinned charts.");
-            Emit(new { identity = Identity, charts = rows });
+            Emit(new { identity = r8 ? R8Run.Identity : Identity, charts = rows });
             return 0;
         }
         catch (Exception e) when (e is InvalidDataException or IOException or ArgumentException
@@ -70,6 +109,9 @@ internal static class Program
             return 2;
         }
     }
+
+    private static bool Opaque(string label) => label is { Length: > 0 and <= 80 }
+        && label.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_');
 
     private static ManiaChart Fixture()
     {
@@ -165,7 +207,12 @@ internal static class Program
                 placements = additions.Select(c => new
                 {
                     c.Shape, c.Family, c.HasJoint, c.HasContextualJoint, c.HasExplicitNoAddition,
-                    c.FromAdjacentClock, c.NearestGapBeats, c.GapRankWithinChart, c.Citations
+                    c.FromAdjacentClock, c.NearestGapBeats, c.GapRankWithinChart,
+                    Citations = c.Citations.Select(citation => new
+                    {
+                        citation.Contract, citation.ChartFingerprint, citation.Family, citation.Support,
+                        citation.Anchor, citation.Parent, citation.Witnesses, citation.ExplicitNoAddition
+                    })
                 })
             });
         }
